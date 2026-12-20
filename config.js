@@ -31,7 +31,7 @@ window.SHOP = {
   // ค่าเชื่อมต่อ Firebase — คัดลอกจาก Firebase Console > Project settings > Your apps > Web app
   // (ดูขั้นตอนใน README-TH.md ข้อ 2)
   firebase: {
-    apiKey: "AIzaSyDSCtS8dbfKX2EB_1N0RuilzXOm3nS18fM",
+  apiKey: "AIzaSyDSCtS8dbfKX2EB_1N0RuilzXOm3nS18fM",
   authDomain: "pos-test-11.firebaseapp.com",
   databaseURL: "https://pos-test-11-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "pos-test-11",
