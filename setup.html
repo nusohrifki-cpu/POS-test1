@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="config.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตรวจสอบการติดตั้ง</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:'Noto Sans Thai',sans-serif;background:#f6f4ee;color:#111;margin:0;padding:20px;max-width:560px;margin:0 auto;}
+h1{font-size:1.2rem;margin:0 0 4px;} .sub{color:#8c887d;font-size:.8rem;margin-bottom:16px;}
+.row{background:#fff;border:1px solid #e5e1d6;border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;gap:10px;}
+.ic{font-size:1.1rem;width:24px;text-align:center;} .t{font-weight:600;font-size:.9rem;} .d{font-size:.78rem;color:#6b675c;margin-top:2px;word-break:break-word;}
+.ok .ic{color:#16a34a;} .bad .ic{color:#dc2626;} .wait .ic{color:#8c887d;}
+input,button{font:inherit;padding:10px 12px;border-radius:10px;border:1.5px solid #e5e1d6;} button{background:#111;color:#fff;border:none;font-weight:600;cursor:pointer;}
+.login{display:flex;gap:8px;margin:14px 0;} .login input{flex:1;}
+a{color:#111;}
+</style>
+</head>
+<body>
+<h1>🔧 ตรวจสอบการติดตั้ง</h1>
+<div class="sub">หน้านี้ใช้เช็คว่าตั้งค่าร้านถูกต้องหรือไม่ — ติดตั้งเสร็จแล้วจะลบไฟล์ setup.html ทิ้งก็ได้</div>
+<div id="list"></div>
+<div class="login"><input id="pw" type="password" placeholder="รหัสผ่านพนักงาน (ทดสอบล็อกอิน)"><button id="go">ทดสอบ</button></div>
+<div id="list2"></div>
+<div class="sub">ผ่านครบแล้ว → เปิด <a href="admin.html">admin.html</a> เพื่อตั้งค่าเมนู โต๊ะ และ PromptPay</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import { getDatabase, ref, set, remove, get } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+const S = window.SHOP, F = S.firebase;
+const list = document.getElementById('list'), list2 = document.getElementById('list2');
+function row(box, state, title, detail){ const d=document.createElement('div'); d.className='row '+state;
+  d.innerHTML='<div class="ic">'+(state==='ok'?'✓':state==='bad'?'✕':'…')+'</div><div><div class="t"></div><div class="d"></div></div>';
+  d.querySelector('.t').textContent=title; d.querySelector('.d').textContent=detail||''; box.appendChild(d); return d; }
+const hasPaste = Object.values(F).some(v=>String(v).includes('PASTE'));
+row(list, S.name && S.name!=='ชื่อร้านของคุณ' ? 'ok':'bad', 'ชื่อร้าน', S.name==='ชื่อร้านของคุณ' ? 'ยังเป็นชื่อตัวอย่าง — แก้ name ใน config.js' : S.name);
+row(list, hasPaste ? 'bad':'ok', 'ค่า Firebase ใน config.js', hasPaste ? 'ยังมีคำว่า PASTE — คัดลอกค่าจาก Firebase Console มาใส่' : F.projectId);
+row(list, /^[a-z0-9]+$/.test(S.key||'') ? 'ok':'bad', 'รหัสร้าน (key)', S.key);
+if(!hasPaste){
+  try{
+    const r = await fetch(F.databaseURL+'/menu.json?limitToFirst=1');
+    row(list, r.status===200 ? 'ok':'bad', 'อ่านเมนูได้โดยไม่ล็อกอิน (ลูกค้าต้องอ่านได้)', r.status===200 ? 'ได้ — กฎ Firebase วางถูกต้อง' : 'ได้รับสถานะ '+r.status+' — ตรวจว่า Realtime Database ถูกสร้างแล้ว และวางกฎจาก firebase-rules.json แล้วกด Publish');
+    const r2 = await fetch(F.databaseURL+'/orders.json?limitToFirst=1');
+    row(list, r2.status===401||r2.status===403 ? 'ok':'bad', 'ลูกค้าอ่านออเดอร์ทั้งหมดไม่ได้ (ต้องปิด)', r2.status===401||r2.status===403 ? 'ปิดอยู่ ถูกต้อง' : 'สถานะ '+r2.status+' — กฎยังไม่ถูกต้อง ตรวจไฟล์ firebase-rules.json');
+  }catch(e){ row(list,'bad','เชื่อมต่อฐานข้อมูลไม่ได้', String(e.message||e)+' — ตรวจ databaseURL'); }
+}
+document.getElementById('go').onclick = async ()=>{
+  list2.innerHTML='';
+  if(hasPaste){ row(list2,'bad','ยังตั้งค่า Firebase ไม่เสร็จ',''); return; }
+  const pw=document.getElementById('pw').value; if(!pw){ row(list2,'bad','กรอกรหัสผ่านก่อน',''); return; }
+  try{
+    const app=initializeApp(F,'setup'); const auth=getAuth(app);
+    await signInWithEmailAndPassword(auth,S.staffEmail,pw);
+    row(list2,'ok','ล็อกอินพนักงานสำเร็จ', S.staffEmail);
+    const db=getDatabase(app);
+    await set(ref(db,'settings/_setupcheck'),Date.now()); await remove(ref(db,'settings/_setupcheck'));
+    row(list2,'ok','พนักงานเขียนฐานข้อมูลได้','กฎถูกต้อง');
+    try{ await set(ref(db,'receipts/_check'),{x:1}); await remove(ref(db,'receipts/_check')); row(list2,'ok','ส่วนพิมพ์ใบเสร็จผ่านแอป (receipts) ใช้ได้',''); }catch(e){ row(list2,'bad','เขียน receipts ไม่ได้','ตรวจว่าวางกฎครบทั้งไฟล์'); }
+  }catch(e){ row(list2,'bad','ล็อกอินไม่สำเร็จ', (e.code||e.message)+' — ตรวจว่าสร้างผู้ใช้ '+S.staffEmail+' ใน Firebase > Authentication แล้ว และรหัสผ่านถูก'); }
+};
+</script>
+</body>
+</html>

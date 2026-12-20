@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="config.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ชื่อร้านของคุณ</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#0b0b0b">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --bg:#f6f4ee;--white:#fff;--border:#e5e1d6;--text:#111111;--muted:#8c887d;
+  --brand:#111111;--brand-light:#eeebe2;--brand-mid:#4a4a4a;
+  --warm:#f4a261;--warm-light:#fef3e8;
+  --red:#c0392b;--shadow:0 2px 12px rgba(0,0,0,.07);
+}
+body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding-bottom:160px;}
+
+/* HEADER */
+.hdr{background:var(--white);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:100;padding:env(safe-area-inset-top,0) 0 0;}
+.hdr-inner{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;}
+.brand{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.25rem;font-weight:700;color:var(--brand);letter-spacing:-.01em;}
+.table-chip{display:flex;align-items:center;gap:5px;background:var(--brand-light);border:1.5px solid #d9d5c8;border-radius:20px;padding:5px 12px;}
+.table-chip .lbl{font-size:.68rem;color:var(--brand);font-weight:600;}
+.table-chip .val{font-size:.85rem;font-weight:700;color:var(--text);}
+.no-table{background:#fff8e7;border:1.5px solid #fcd34d;border-radius:20px;padding:5px 12px;font-size:.72rem;color:#92400e;font-weight:500;}
+
+/* TABS */
+.tabs-wrap{padding:10px 18px 0;overflow-x:auto;scrollbar-width:none;}
+.tabs-wrap::-webkit-scrollbar{display:none;}
+.tabs{display:flex;gap:4px;width:max-content;padding-bottom:10px;}
+.tab{background:none;border:1.5px solid var(--border);border-radius:20px;padding:5px 16px;font-family:'Noto Sans Thai',sans-serif;font-size:.78rem;font-weight:500;color:var(--muted);cursor:pointer;white-space:nowrap;transition:all .15s;}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600;}
+
+/* MENU */
+.menu{padding:16px 18px 0;}
+.cat-label{font-size:.65rem;font-weight:600;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:12px;display:flex;align-items:center;gap:8px;}
+.cat-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:24px;}
+
+.card{background:var(--white);border:1px solid var(--border);border-radius:14px;overflow:hidden;position:relative;transition:box-shadow .18s;}
+.card:active{box-shadow:var(--shadow);}
+.card.sold{opacity:.45;}
+.sold-tag{position:absolute;top:7px;left:7px;background:var(--red);color:#fff;font-size:.58rem;font-weight:700;padding:2px 8px;border-radius:20px;}
+.card-img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;}
+.card-ph{width:100%;aspect-ratio:4/3;background:linear-gradient(135deg,var(--brand-light),#cfcbbd);display:flex;align-items:center;justify-content:center;font-size:2.4rem;}
+.card-body{padding:9px 11px 11px;}
+.card-name{font-size:.84rem;font-weight:600;line-height:1.3;margin-bottom:2px;}
+.card-desc{font-size:.68rem;color:var(--muted);line-height:1.45;margin-bottom:7px;}
+.card-foot{display:flex;align-items:center;justify-content:space-between;}
+.price{font-size:.94rem;font-weight:700;color:var(--brand);}
+.price small{font-size:.6rem;font-weight:400;color:var(--muted);}
+.add-btn{width:28px;height:28px;border-radius:8px;border:none;background:var(--brand);color:#fff;font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .14s,transform .1s;flex-shrink:0;}
+.add-btn:active{transform:scale(.82);}
+.add-btn.in{background:var(--warm);}
+
+/* OPTIONS MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:300;display:flex;align-items:flex-end;opacity:0;pointer-events:none;transition:opacity .22s;backdrop-filter:blur(4px);}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-sheet{background:var(--white);border-radius:22px 22px 0 0;width:100%;max-height:85vh;overflow-y:auto;transform:translateY(100%);transition:transform .28s cubic-bezier(.32,.72,0,1);padding:0 18px max(28px,env(safe-area-inset-bottom));}
+.modal-overlay.open .modal-sheet{transform:translateY(0);}
+.modal-handle{width:36px;height:4px;background:var(--border);border-radius:2px;margin:14px auto 18px;}
+.modal-img{width:100%;aspect-ratio:16/7;object-fit:cover;border-radius:12px;margin-bottom:14px;}
+.modal-img-ph{width:100%;aspect-ratio:16/7;background:linear-gradient(135deg,var(--brand-light),#cfcbbd);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:3.5rem;margin-bottom:14px;}
+.modal-name{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.15rem;font-weight:700;margin-bottom:3px;}
+.modal-desc{font-size:.8rem;color:var(--muted);margin-bottom:4px;}
+.modal-price{font-size:1rem;font-weight:700;color:var(--brand);margin-bottom:18px;}
+
+/* OPTIONS */
+.opt-group{margin-bottom:18px;}
+.opt-title{font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.opt-hint{font-size:.64rem;font-weight:400;letter-spacing:0;text-transform:none;color:#6f6a5f;}
+.opt-chips{display:flex;flex-wrap:wrap;gap:7px;}
+.opt-chip{background:var(--bg);border:1.5px solid var(--border);border-radius:20px;padding:6px 14px;font-family:'Noto Sans Thai',sans-serif;font-size:.78rem;font-weight:500;color:var(--text);cursor:pointer;transition:all .15s;}
+.opt-chip.sel{background:var(--brand);border-color:var(--brand);color:#fff;}
+.opt-extra{font-size:.68rem;font-weight:600;color:#5f5a4e;margin-left:4px;}
+.opt-chip.sel .opt-extra{color:rgba(249,249,240,.85);}
+
+/* NOTE */
+.note-lbl{font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;}
+.note-input{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:10px 14px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;color:var(--text);background:var(--bg);outline:none;resize:none;transition:border .15s;}
+.note-input:focus{border-color:var(--brand);}
+.note-input{display:block;margin-bottom:18px;}
+
+.modal-actions{display:flex;gap:8px;margin-top:4px;}
+.btn-cancel{flex:1;background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:12px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;cursor:pointer;}
+.btn-add{flex:2;background:var(--brand);color:#fff;border:none;border-radius:14px;padding:12px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:opacity .15s;}
+.btn-add:active{opacity:.8;}
+
+/* CART BAR */
+.cart-bar{position:fixed;bottom:0;left:0;right:0;background:var(--white);border-top:1px solid var(--border);padding:12px 18px max(20px,env(safe-area-inset-bottom));z-index:200;box-shadow:0 -4px 20px rgba(0,0,0,.07);transition:transform .3s;}
+.cart-bar.hidden{transform:translateY(110%);}
+.cart-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cart-meta{display:flex;align-items:center;gap:8px;}
+.cart-badge{background:var(--warm);color:#fff;font-size:.68rem;font-weight:700;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.cart-lbl{font-size:.75rem;color:var(--muted);}
+.cart-price{font-size:1.05rem;font-weight:700;}
+.cart-sub{font-size:.65rem;color:var(--muted);text-align:right;}
+.cart-cta{width:100%;background:var(--brand);color:#fff;border:none;border-radius:14px;padding:14px;font-family:'Noto Sans Thai',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;transition:opacity .15s;}
+.cart-cta:active{opacity:.8;}
+
+/* CART SHEET */
+.ci{display:flex;align-items:flex-start;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--border);}
+.ci:last-child{border:none;}
+.ci-name{font-size:.87rem;font-weight:500;}
+.ci-opts{font-size:.7rem;color:var(--brand);margin-top:2px;}
+.ci-note{font-size:.7rem;color:var(--warm);margin-top:1px;}
+.ci-price{font-size:.75rem;color:var(--muted);margin-top:2px;}
+.qty-row{display:flex;align-items:center;gap:7px;flex-shrink:0;margin-left:10px;}
+.qty-btn{width:26px;height:26px;border-radius:8px;border:1.5px solid var(--border);background:var(--bg);font-size:.9rem;cursor:pointer;color:var(--text);display:flex;align-items:center;justify-content:center;font-weight:700;}
+.qty-n{font-weight:700;font-size:.9rem;min-width:16px;text-align:center;}
+.sheet-foot{margin-top:18px;display:flex;align-items:center;justify-content:space-between;}
+.sheet-total-lbl{font-size:.68rem;color:var(--muted);margin-bottom:2px;}
+.sheet-total{font-size:1.1rem;font-weight:700;}
+.place-btn{background:var(--warm);color:#fff;border:none;border-radius:14px;padding:13px 22px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;}
+.empty-cart{text-align:center;padding:28px 0;color:var(--muted);font-size:.85rem;}
+
+.qty-pick{display:flex;align-items:center;gap:14px;}
+.qty-pick .qty-btn{width:34px;height:34px;font-size:1.1rem;}
+.qty-pick .qty-n{font-size:1.05rem;min-width:24px;}
+
+/* ORDER HISTORY BTN */
+.orders-btn{position:relative;background:var(--brand-light);border:1.5px solid #d9d5c8;border-radius:20px;padding:5px 12px;font-family:'Noto Sans Thai',sans-serif;font-size:.75rem;font-weight:600;color:var(--brand);cursor:pointer;display:none;gap:5px;align-items:center;}
+.orders-btn.show{display:flex;}
+.orders-badge{background:var(--brand);color:#fff;font-size:.6rem;font-weight:700;min-width:16px;height:16px;border-radius:20px;display:flex;align-items:center;justify-content:center;padding:0 4px;}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+
+/* ORDER HISTORY MODAL */
+.promo-banner{padding:12px 18px 0;display:flex;flex-direction:column;gap:8px;}
+.promo-banner:empty{display:none;}
+.pb-card{background:var(--text);color:#f9f9f0;border-radius:14px;padding:11px 14px;display:flex;gap:11px;align-items:center;}
+.pb-ico{font-size:1.5rem;flex-shrink:0;}
+.pb-t{font-weight:700;font-size:.9rem;line-height:1.35;}
+.pb-h{display:inline-block;background:#f9f9f0;color:#111;border-radius:20px;padding:1px 9px;font-size:.7rem;font-weight:700;margin-left:6px;vertical-align:middle;white-space:nowrap;}
+.pb-d{font-size:.72rem;opacity:.72;margin-top:3px;line-height:1.5;}
+.pb-more{font-size:.72rem;color:var(--muted);text-align:center;}
+.cart-sum{margin:12px 0 2px;padding:10px 12px;background:var(--bg);border-radius:12px;font-size:.84rem;}
+.cs-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0;}
+.cs-row.disc{color:#15803d;font-weight:700;}
+.cs-hint{font-size:.76rem;color:#7a5c1e;line-height:1.5;}
+.oh-disc{font-size:.72rem;color:#7c3aed;text-align:right;margin-top:6px;}
+.tk-box{margin:14px 0 6px;}
+.tk-lbl{display:block;font-size:.74rem;font-weight:600;color:var(--muted);margin-bottom:6px;}
+.tk-lbl span{color:var(--red);}
+.tk-input{width:100%;border:1.5px solid var(--border);border-radius:12px;padding:11px 14px;font-family:'Noto Sans Thai',sans-serif;font-size:.95rem;color:var(--text);background:var(--bg);outline:none;}
+.tk-input:focus{border-color:var(--text);}
+.tk-input.bad{border-color:var(--red);}
+.tk-err{min-height:1.1em;margin-top:5px;font-size:.74rem;color:var(--red);}
+.oh-who{font-size:.76rem;font-weight:600;margin-bottom:6px;}
+.oh-title{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:4px;}
+.oh-sub{font-size:.72rem;color:var(--muted);margin-bottom:16px;}
+.oh-order{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;}
+.oh-order:last-child{margin-bottom:0;}
+.oh-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.oh-time{font-size:.72rem;color:var(--muted);}
+.oh-status{font-size:.65rem;font-weight:600;padding:2px 9px;border-radius:20px;}
+.oh-status.w{background:#fff7ed;color:#ea580c;border:1px solid #fed7aa;}
+.oh-status.c{background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe;}
+.oh-status.d{background:#f0fdf4;color:#16a34a;border:1px solid #bbf7d0;}
+.oh-status.p{background:#f5f3ff;color:#7c3aed;border:1px solid #ddd6fe;}
+.oh-item{font-size:.8rem;color:var(--text);padding:3px 0;display:flex;justify-content:space-between;}
+.oh-item-price{font-size:.75rem;color:var(--muted);}
+.oh-total{font-size:.82rem;font-weight:700;color:var(--brand);text-align:right;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);}
+.oh-empty{text-align:center;padding:32px 0;color:var(--muted);font-size:.85rem;}
+.oh-loading{text-align:center;padding:24px;color:var(--muted);font-size:.82rem;}
+
+/* SUCCESS */
+.success{position:fixed;inset:0;background:var(--white);z-index:500;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;opacity:0;pointer-events:none;transition:opacity .25s;}
+.success.show{opacity:1;pointer-events:all;}
+.s-icon{font-size:3rem;animation:pop .4s ease;}
+@keyframes pop{0%{transform:scale(0)}80%{transform:scale(1.18)}100%{transform:scale(1)}}
+.s-h{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.4rem;font-weight:700;color:var(--brand);}
+.s-tbl{background:var(--brand-light);color:var(--brand);font-weight:700;border-radius:20px;padding:5px 20px;font-size:.82rem;border:1px solid #d9d5c8;}
+.s-sub{font-size:.8rem;color:var(--muted);text-align:center;line-height:1.8;}
+.s-back{margin-top:8px;background:var(--brand);color:#fff;border:none;border-radius:14px;padding:13px 28px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;}
+.state{text-align:center;padding:64px 20px;color:var(--muted);}
+.state .ico{font-size:2rem;margin-bottom:12px;}
+.state-btn{margin-top:14px;background:var(--brand);color:#fff;border:none;border-radius:12px;padding:10px 22px;font-family:'Noto Sans Thai',sans-serif;font-size:.85rem;cursor:pointer;}
+
+/* ===== ชื่อร้านของคุณ — พื้นครีม + หมึกดำ, หัวหน้าเว็บดำตามโลโก้ ===== */
+.hdr{background:#0b0b0b;border-bottom:0;}
+.brand-logo{height:16px;width:auto;display:block;flex-shrink:0;}
+@media(min-width:600px){.brand-logo{height:22px;}}
+.orders-btn{white-space:nowrap;}
+.table-chip,.no-table{white-space:nowrap;flex-shrink:0;}
+.hdr-inner{flex-wrap:wrap;row-gap:8px;}                 /* จอแคบมาก: กลุ่มปุ่มด้านขวาลงบรรทัดใหม่ แทนที่จะบีบข้อความ */
+.hdr-right{gap:6px;margin-left:auto;}
+@media(max-width:400px){ .orders-btn{padding:5px 9px;font-size:.7rem;} .table-chip{padding:5px 10px;} }
+.table-chip{background:rgba(249,249,240,.1);border-color:rgba(249,249,240,.3);}
+.table-chip .lbl{color:rgba(249,249,240,.65);}
+.table-chip .val{color:#f9f9f0;}
+.no-table{background:rgba(252,211,77,.14);border-color:rgba(252,211,77,.6);color:#fcd34d;}
+.tab{border-color:rgba(249,249,240,.24);color:rgba(249,249,240,.72);}
+.tab.on{background:#f9f9f0;border-color:#f9f9f0;color:#0b0b0b;}
+.orders-btn{background:rgba(249,249,240,.1);border-color:rgba(249,249,240,.3);color:#f9f9f0;}
+.orders-badge{background:#f9f9f0;color:#0b0b0b;}
+.add-btn.in{background:var(--white);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--text);}
+.cart-badge{background:var(--text);color:#f9f9f0;}
+.cart-cta,.place-btn{background:var(--text);color:#f9f9f0;}
+.ci-note{color:#6b6558;}
+.success{background:#0b0b0b;}
+.s-logo{width:min(72vw,300px);height:auto;animation:pop .45s ease;}
+.s-h{color:#f9f9f0;}
+.s-tbl{background:rgba(249,249,240,.1);color:#f9f9f0;border-color:rgba(249,249,240,.3);}
+.s-sub{color:rgba(249,249,240,.62);}
+.s-back{background:#f9f9f0;color:#0b0b0b;}
+
+.call-btn{display:block;width:100%;margin:0 0 14px;border:1.5px solid #111;background:#111;color:#f6f4ee;border-radius:14px;padding:12px 16px;font:600 .9rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
+.call-btn[hidden]{display:none;}
+/* วิธีใช้ + โปรโมชั่น (ร่างใหม่) */
+.howto{margin:14px 18px 0;background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:13px 14px;}
+.howto[hidden]{display:none;}
+.ht-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;}
+.ht-t{font-weight:700;font-size:.88rem;}
+.ht-link{background:none;border:none;padding:4px 0;font:600 .78rem 'Noto Sans Thai',sans-serif;color:var(--text);text-decoration:underline;cursor:pointer;}
+.ht-steps{display:flex;gap:8px;align-items:flex-start;}
+.ht-st{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:.78rem;line-height:1.45;}
+.ht-n{width:26px;height:26px;border-radius:50%;background:var(--text);color:#fff;font:700 .8rem 'Prompt',sans-serif;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.pb-head{display:flex;align-items:baseline;justify-content:space-between;padding:4px 0 0;}
+.pb-ttl{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;}
+.pb-cnt{font-size:.78rem;color:#6b675d;}
+.pb-card.manual{background:var(--white);color:var(--text);border:1.5px dashed var(--text);}
+.pb-card.manual .pb-h{background:var(--text);color:#fff;}
+.pb-card.manual .pb-d{opacity:1;color:#4a4a4a;}
+.pb-tag{display:inline-block;margin-top:6px;background:var(--brand-light);border-radius:8px;padding:3px 9px;font-size:.72rem;font-weight:600;}
+.oh-due{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 0 12px;font-size:.8rem;color:#6b675d;}
+.oh-due b{font:700 1.2rem 'Prompt',sans-serif;color:var(--text);}
+.oh-promo{background:var(--bg);border-radius:12px;padding:11px 13px;margin-top:12px;font-size:.78rem;line-height:1.55;color:#4a4a4a;}
+.oh-promo b{display:block;color:var(--text);font-size:.8rem;margin-bottom:3px;}
+.oh-foot{position:sticky;bottom:0;background:var(--white);padding:12px 0 2px;margin-top:12px;}
+.oh-foot .call-btn{margin:0 0 8px;}
+.call-help{font-size:.75rem;line-height:1.5;color:#6b675d;text-align:center;}
+.hw-sec{margin-top:20px;}
+.hw-h{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:11px;}
+.hw-step{display:flex;gap:11px;align-items:flex-start;margin-bottom:12px;}
+.hw-step b{display:block;font-size:.88rem;font-weight:600;line-height:1.45;}
+.hw-step span{display:block;font-size:.78rem;color:#4a4a4a;line-height:1.5;margin-top:1px;}
+.hw-list{list-style:none;padding:0;margin:0 0 12px;font-size:.82rem;line-height:1.55;}
+.hw-list li{display:flex;gap:9px;margin-bottom:8px;}
+.hw-list li::before{content:'•';font-weight:700;}
+.hw-ok{display:block;width:100%;margin-top:18px;border:none;background:var(--text);color:#fff;border-radius:14px;padding:14px;font:600 .95rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
+
+.call-btn:disabled{background:#e8e6dc;color:#5f5a4e;border-color:#c9c5b6;box-shadow:none;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-inner">
+    <img class="brand-logo" src="logo-line-cream.png" alt="ชื่อร้านของคุณ">
+    <div class="hdr-right">
+      <button class="orders-btn" id="ordersBtn" onclick="openOrderHistory()">
+        🧾 ออเดอร์ของฉัน
+        <span class="orders-badge" id="ordersBadge">0</span>
+      </button>
+      <div id="tableChip"><div class="no-table">⚠ สแกน QR ที่โต๊ะ</div></div>
+    </div>
+  </div>
+  <div class="tabs-wrap">
+    <div class="tabs" id="tabs">
+      <button class="tab on" onclick="filterCat('all',this)">ทั้งหมด</button>
+    </div>
+  </div>
+</div>
+
+<!-- HOW-TO MODAL -->
+<div class="modal-overlay" id="howModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="oh-title">วิธีใช้งาน</div>
+    <div class="hw-sec" style="margin-top:14px">
+      <div class="hw-h">สั่งอาหาร 4 ขั้นตอน</div>
+      <div class="hw-step"><div class="ht-n">1</div><div><b>เลือกเมนู แล้วกดปุ่ม +</b><span>เมนูที่มีตัวเลือก จะให้เลือกก่อนเพิ่มลงตะกร้า และใส่หมายเหตุได้</span></div></div>
+      <div class="hw-step"><div class="ht-n">2</div><div><b>กด “ดูออเดอร์และสั่งอาหาร” ตรวจรายการและยอด</b><span>ถ้ามีโปรลดอัตโนมัติ จะเห็นส่วนลดตรงนี้</span></div></div>
+      <div class="hw-step"><div class="ht-n">3</div><div><b>กด “สั่งอาหาร”</b><span>ส่งแล้วแก้ไขเองไม่ได้ ถ้าจะเปลี่ยน แจ้งพนักงาน</span></div></div>
+      <div class="hw-step"><div class="ht-n">4</div><div><b>ดูสถานะที่ “ออเดอร์ของฉัน”</b><span>รอดำเนินการ → กำลังทำ → เสร็จแล้ว</span></div></div>
+    </div>
+    <div class="hw-sec" id="howCall">
+      <div class="hw-h">ปุ่ม “เรียกพนักงานเก็บเงิน”</div>
+      <ul class="hw-list">
+        <li><div><b style="font-weight:600">อยู่ที่ไหน:</b> เปิด “ออเดอร์ของฉัน” แล้วดูใต้รายการออเดอร์</div></li>
+        <li><div><b style="font-weight:600">กดเมื่อไหร่:</b> เมื่อทานเสร็จและพร้อมจ่ายเงิน</div></li>
+        <li><div><b style="font-weight:600">แล้วจะเกิดอะไร:</b> พนักงานได้ยินเสียงเตือนและเห็นเลขโต๊ะ แล้วมาที่โต๊ะคุณ</div></li>
+        <li><div><b style="font-weight:600">กดครั้งเดียวพอ:</b> ปุ่มจะเปลี่ยนเป็น “เรียกแล้ว” รอสักครู่</div></li>
+      </ul>
+    </div>
+    <button class="hw-ok" onclick="closeHowTo()">เข้าใจแล้ว</button>
+  </div>
+</div>
+
+<!-- ORDER HISTORY MODAL -->
+<div class="modal-overlay" id="ohModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="oh-title">ออเดอร์ของฉัน</div>
+    <div class="oh-sub" id="ohSub"></div>
+    <div class="oh-due" id="ohDue" hidden><span>ยอดค้างชำระ (ยังไม่รวมส่วนลดจากพนักงาน)</span><b id="ohDueAmt">฿0</b></div>
+    <div id="ohBody"><div class="oh-loading">⏳ กำลังโหลด...</div></div>
+    <div class="oh-promo" id="ohPromo" hidden></div>
+    <div class="oh-foot" id="ohFoot" hidden>
+      <button class="call-btn" id="callBtn" hidden onclick="callStaff()">🔔 เรียกพนักงานเก็บเงิน</button>
+      <div class="call-help" id="callHelp" hidden>กดเมื่อพร้อมชำระเงิน พนักงานจะมาที่โต๊ะ กดครั้งเดียวพอ</div>
+    </div>
+  </div>
+</div>
+
+<div class="howto" id="howtoCard" hidden>
+  <div class="ht-top"><div class="ht-t">สั่งอาหารยังไง?</div><button class="ht-link" onclick="openHowTo()">วิธีใช้ทั้งหมด</button></div>
+  <div class="ht-steps">
+    <div class="ht-st"><div class="ht-n">1</div><div>เลือกเมนู<br>แล้วกด +</div></div>
+    <div class="ht-st"><div class="ht-n">2</div><div>เปิดตะกร้า<br>กดสั่งอาหาร</div></div>
+    <div class="ht-st"><div class="ht-n">3</div><div>พร้อมจ่าย กด<br>เรียกพนักงาน</div></div>
+  </div>
+</div>
+<div class="promo-banner" id="promoBanner" aria-live="polite"></div>
+<div class="menu" id="menu"></div>
+
+<!-- OPTIONS MODAL -->
+<div class="modal-overlay" id="optModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div id="optModalBody"></div>
+  </div>
+</div>
+
+<!-- CART MODAL -->
+<div class="modal-overlay" id="cartModal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:14px;">ออเดอร์ของคุณ</div>
+    <div id="cartItems"></div>
+    <div id="cartSummary"></div>
+    <div class="tk-box" id="tkBox" hidden>
+      <label class="tk-lbl" for="tkName">ชื่อผู้รับ <span>*</span></label>
+      <input id="tkName" class="tk-input" maxlength="30" autocomplete="off" placeholder="ชื่อที่ใช้เรียกตอนรับของ">
+      <div class="tk-err" id="tkErr" role="alert"></div>
+    </div>
+    <div class="sheet-foot">
+      <div><div class="sheet-total-lbl" id="sheetTotalLbl">ยอดรวม</div><div class="sheet-total">฿<span id="sheetTotal">0</span></div></div>
+      <button class="place-btn" onclick="placeOrder()">สั่งอาหาร →</button>
+    </div>
+  </div>
+</div>
+
+<!-- CART BAR -->
+<div class="cart-bar hidden" id="cartBar">
+  <div class="cart-row">
+    <div class="cart-meta">
+      <div class="cart-badge" id="cartCount">0</div>
+      <div class="cart-lbl">รายการ</div>
+    </div>
+    <div><div class="cart-sub" id="cartSubLbl">ยอดรวม</div><div class="cart-price">฿<span id="cartTotal">0</span></div></div>
+  </div>
+  <button class="cart-cta" onclick="openCart()">ดูออเดอร์และสั่งอาหาร →</button>
+</div>
+
+<!-- SUCCESS -->
+<div class="success" id="successScreen">
+  <img class="s-logo" src="logo-full-cream.png" alt="ชื่อร้านของคุณ">
+  <div class="s-h">สั่งแล้วครับ!</div>
+  <div class="s-tbl" id="successTable"></div>
+  <div class="s-sub" id="successSub">ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕</div>
+  <button class="s-back" onclick="resetOrder()">กลับหน้าเมนู</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+import { promoState, bestPromo, nearestHint, describePromo, isManual } from './promo.js?v=3';
+
+const firebaseConfig = SHOP.firebase;
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const DEFAULT_CATS = {
+  coffee:{name:'กาแฟ',emoji:'☕',order:1}, tea:{name:'ชา',emoji:'🍵',order:2},
+  smoothie:{name:'สมูทตี้',emoji:'🥤',order:3}, food:{name:'อาหาร',emoji:'🍽️',order:4},
+  dessert:{name:'ของหวาน',emoji:'🍰',order:5}
+};
+let categories = {};
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function catMap(){ return Object.keys(categories).length ? categories : DEFAULT_CATS; }
+function emojiOf(key){ const c=catMap()[key]; return (c&&c.emoji)||'🍽️'; }
+function labelOf(key){ const c=catMap()[key]; return (c&&c.name)||key||''; }
+function orderedCatKeys(keys){
+  const map=catMap();
+  const known=Object.keys(map).sort((a,b)=>(map[a].order||0)-(map[b].order||0)).filter(k=>keys.includes(k));
+  const unknown=keys.filter(k=>!map[k]);
+  return [...known,...unknown];
+}
+
+let menuData = {};
+let cart = []; // array of {item, selectedOptions, note, lineTotal}
+let currentCat = 'all';
+let pendingItem = null;
+let pendingSelections = {};
+let pendingQty = 1;
+let pendingNote = '';
+
+// Table from QR
+const urlParams = new URLSearchParams(location.search);
+let tableNo = (urlParams.get('table') || '').replace(/[^0-9]/g,'').slice(0,3);  // เฉพาะตัวเลข กันโค้ดแฝงใน URL
+tableNo = parseInt(tableNo,10) >= 1 ? String(parseInt(tableNo,10)) : '';          // "007" -> "7", "0" ไม่ใช่โต๊ะ (0 สงวนไว้สำหรับออเดอร์กลับบ้าน)
+// QR สั่งกลับบ้าน: ?takeaway=1 (ใช้ QR ใบเดียวร่วมกันทุกคน; ถ้ามีเลขโต๊ะด้วย ถือเป็นสั่งที่โต๊ะ)
+const isTakeaway = !tableNo && urlParams.get('takeaway') === '1';
+// รหัสสุ่มประจำเครื่องลูกค้า ใช้ดูสถานะ "ออเดอร์ของฉัน" โดยไม่เห็นออเดอร์ของลูกค้าคนอื่น
+function getClientId(){
+  let id = '';
+  try{ id = localStorage.getItem((SHOP.key+'.cid')) || ''; }catch(e){}
+  if(!/^[a-f0-9]{32}$/.test(id)){
+    id = Array.from(crypto.getRandomValues(new Uint8Array(16)), b=>b.toString(16).padStart(2,'0')).join('');
+    try{ localStorage.setItem((SHOP.key+'.cid'), id); }catch(e){}
+  }
+  return id;
+}
+// ---- เรียกพนักงานเก็บเงิน (เฉพาะลูกค้าที่สแกน QR โต๊ะ) ----
+function chime(){
+  try{
+    const c=new (window.AudioContext||window.webkitAudioContext)();
+    [880,1175].forEach((f,i)=>{ const o=c.createOscillator(),g=c.createGain(); o.type='triangle'; o.frequency.value=f; o.connect(g); g.connect(c.destination);
+      const t=c.currentTime+i*.18; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.5,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.3); o.start(t); o.stop(t+.32); });
+  }catch(e){}
+}
+if(tableNo){
+  const cb=document.getElementById('callBtn'); cb.hidden=false; document.getElementById('ohFoot').hidden=false; document.getElementById('callHelp').hidden=false;
+  onValue(ref(db,'calls/'+tableNo), snap=>{
+    const on=snap.exists();
+    cb.disabled=on; cb.textContent=on?'✓ เรียกแล้ว รอสักครู่นะครับ':'🔔 เรียกพนักงานเก็บเงิน';
+  });
+}
+window.callStaff = async function(){
+  const cb=document.getElementById('callBtn'); if(cb.disabled) return;
+  cb.disabled=true;
+  try{
+    await set(ref(db,'calls/'+tableNo),{table:String(tableNo),kind:'bill',createdAt:serverTimestamp()});
+    chime();
+  }catch(e){ cb.disabled=false; alert('เรียกไม่สำเร็จ กรุณาลองใหม่ หรือโบกมือเรียกพนักงานครับ'); }
+};
+const clientId = isTakeaway ? getClientId() : '';
+if(tableNo){
+  document.getElementById('tableChip').innerHTML =
+    `<div class="table-chip"><span class="lbl">โต๊ะ</span><span class="val">${esc(tableNo)}</span></div>`;
+} else if(isTakeaway){
+  document.getElementById('tableChip').innerHTML =
+    `<div class="table-chip"><span class="lbl">🥡</span><span class="val">กลับบ้าน</span></div>`;
+  document.getElementById('tkBox').hidden = false;
+}
+
+// ORDER HISTORY — listen real-time for this table's orders
+let tableOrders = [];
+const statusCls = {'รอดำเนินการ':'w','กำลังทำ':'c','เสร็จแล้ว':'d','ชำระแล้ว':'p'};
+const statusLabel = {'รอดำเนินการ':'⏳ รอดำเนินการ','กำลังทำ':'🔥 กำลังทำ','เสร็จแล้ว':'✅ เสร็จแล้ว','ชำระแล้ว':'💳 ชำระแล้ว'};
+
+const historyQuery = tableNo ? query(ref(db,'orders'), orderByChild('table'), equalTo(String(tableNo)), limitToLast(60))
+                   : isTakeaway ? query(ref(db,'orders'), orderByChild('clientId'), equalTo(clientId), limitToLast(60)) : null;
+if(historyQuery){
+  onValue(historyQuery, snap=>{
+    const all = snap.val()||{};
+    tableOrders = Object.entries(all)
+      .map(([id,v])=>({id,...v}))
+      .filter(o=>(tableNo ? String(o.table)===String(tableNo) : o.clientId===clientId) && o.status!=='ชำระแล้ว')
+      .sort((a,b)=>b.createdAt-a.createdAt);
+
+    // update badge
+    const btn = document.getElementById('ordersBtn');
+    const badge = document.getElementById('ordersBadge');
+    btn.classList.toggle('show', tableOrders.length>0);
+    badge.textContent = tableOrders.length;
+
+    // update if modal open
+    if(document.getElementById('ohModal').classList.contains('open')){
+      renderOrderHistory();
+    }
+  });
+}
+
+window.openHowTo = function(){ document.getElementById('howModal').classList.add('open'); };
+window.closeHowTo = function(){ document.getElementById('howModal').classList.remove('open'); };
+document.getElementById('howModal').addEventListener('click',e=>{ if(e.target.id==='howModal') closeHowTo(); });
+if(tableNo){ document.getElementById('howtoCard').hidden=false; } else { document.getElementById('howCall').hidden=true; }
+
+window.openOrderHistory = function(){
+  renderOrderHistory();
+  document.getElementById('ohModal').classList.add('open');
+};
+
+function renderOhExtras(){
+  const due = document.getElementById('ohDue'), pm = document.getElementById('ohPromo');
+  if(tableNo && tableOrders.length){
+    document.getElementById('ohDueAmt').textContent = '฿' + tableOrders.reduce((t,o)=>t+(Number(o.total)||0),0).toLocaleString('th-TH');
+    due.hidden = false;
+  } else due.hidden = true;
+  const man = tableNo ? promoList.filter(p=>isManual(p) && promoState(p, nowTs())==='running') : [];
+  if(man.length){
+    pm.innerHTML = '<b>โปรโมชั่นที่ใช้ได้</b>' + man.map(p=>`${esc(p.name)} — แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล`).join('<br>');
+    pm.hidden = false;
+  } else pm.hidden = true;
+}
+function renderOrderHistory(){
+  const sub = document.getElementById('ohSub');
+  const body = document.getElementById('ohBody');
+  sub.textContent = tableNo ? `โต๊ะ ${tableNo} · ${tableOrders.length} ออเดอร์` : isTakeaway ? `สั่งกลับบ้าน · ${tableOrders.length} ออเดอร์` : '';
+
+  renderOhExtras();
+  if(!tableOrders.length){
+    body.innerHTML='<div class="oh-empty">📋 ยังไม่มีออเดอร์</div>';
+    return;
+  }
+
+  body.innerHTML = tableOrders.map((o,i)=>{
+    const cls = statusCls[o.status]||'w';
+    const lbl = statusLabel[o.status]||o.status;
+    const time = o.createdAt
+      ? new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})
+      : '';
+    const items = Array.isArray(o.items)?o.items:[];
+    const itemsHtml = items.map(it=>`
+      <div class="oh-item">
+        <span>${esc(it.name)}</span>
+        <span class="oh-item-price">฿${esc(it.price)}</span>
+      </div>`).join('');
+    return `
+      <div class="oh-order">
+        <div class="oh-head">
+          <span class="oh-time">${isTakeaway?'ออเดอร์ที่':'รอบที่'} ${tableOrders.length-i} · ${time}</span>
+          <span class="oh-status ${cls}">${esc(lbl)}</span>
+        </div>
+        ${isTakeaway && o.customerName ? `<div class="oh-who">👤 ${esc(o.customerName)}</div>` : ''}
+        ${itemsHtml}
+        ${Number(o.discount)>0 ? `<div class="oh-disc">🎉 ${esc(o.promo||'โปรโมชั่น')} −฿${esc(o.discount)}</div>` : ''}<div class="oh-total">฿${esc(o.total)}</div>
+      </div>`;
+  }).join('');
+}
+
+document.getElementById('ohModal').addEventListener('click',e=>{
+  if(e.target.id==='ohModal') document.getElementById('ohModal').classList.remove('open');
+});
+
+// ================= โปรโมชั่น =================
+let promoList = [];          // [{id, ...โปร}]
+let timeOffset = 0;          // ผลต่างเวลาเครื่องลูกค้า vs เซิร์ฟเวอร์ (กันนาฬิกาเครื่องเพี้ยน)
+let shownNet = null;         // ยอดสุทธิที่ลูกค้าเห็นในตะกร้าล่าสุด (ใช้เช็คก่อนส่งว่าโปรเปลี่ยนระหว่างนั้นไหม)
+const nowTs = () => Date.now() + timeOffset;
+onValue(ref(db,'.info/serverTimeOffset'), s=>{ timeOffset = Number(s.val()) || 0; refreshPromos(); });
+onValue(ref(db,'promotions'), s=>{
+  promoList = Object.entries(s.val()||{}).map(([id,p])=>({id,...p}));
+  refreshPromos();
+});
+// ราคาของตะกร้าตอนนี้: ยอดก่อนลด / ส่วนลด (โปรที่ลดมากสุดโปรเดียว) / ยอดสุทธิ
+function pricing(){
+  const subtotal = cart.reduce((t,c)=>t+c.lineTotal*c.qty,0);
+  const best = bestPromo(promoList, subtotal, nowTs());
+  const discount = best ? best.discount : 0;
+  return { subtotal, discount, net: subtotal - discount, promo: best ? best.promo : null,
+           hint: best ? null : nearestHint(promoList, subtotal, nowTs()) };
+}
+function renderPromoBanner(){
+  const run = promoList.filter(p=>promoState(p, nowTs())==='running' && (!isManual(p) || tableNo));   // โปรพนักงานกด: เฉพาะลูกค้านั่งโต๊ะ
+  run.sort((a,b)=>(isManual(a)?1:0)-(isManual(b)?1:0));      // ลดอัตโนมัติก่อน ตามด้วยพนักงานกดให้
+  const box = document.getElementById('promoBanner');
+  if(!run.length){ box.innerHTML=''; return; }
+  box.innerHTML = `<div class="pb-head"><div class="pb-ttl">โปรโมชั่นวันนี้</div><div class="pb-cnt">${run.length} รายการ</div></div>` + run.slice(0,4).map(p=>{
+    const d = describePromo(p), m = isManual(p);
+    return `<div class="pb-card${m?' manual':''}"><div><div class="pb-t">${esc(d.title)}<span class="pb-h">${esc(d.headline)}</span></div><div class="pb-d">${esc(d.details)}${m?(d.details?' · ':'')+'แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล':''}</div>${m?'<span class="pb-tag">พนักงานกดให้ ไม่ลดในตะกร้า</span>':''}</div></div>`;
+  }).join('') + (run.length>4 ? `<div class="pb-more">และอีก ${run.length-4} โปรโมชั่น</div>` : '');
+}
+function renderCartSummary(pr){
+  const box = document.getElementById('cartSummary');
+  let h = '';
+  if(cart.length && pr.discount>0){
+    h = `<div class="cs-row"><span>รวมก่อนลด</span><span>฿${pr.subtotal.toLocaleString('th-TH')}</span></div>
+         <div class="cs-row disc"><span>🎉 ${esc(pr.promo.name)}</span><span>−฿${pr.discount.toLocaleString('th-TH')}</span></div>`;
+  } else if(cart.length && pr.hint){
+    const hn = pr.hint;
+    h = `<div class="cs-hint">🎉 สั่งอีก ฿${hn.gap.toLocaleString('th-TH')} รับส่วนลด ฿${hn.discountAtMin.toLocaleString('th-TH')} จากโปร “${esc(hn.promo.name)}”</div>`;
+  }
+  box.innerHTML = h ? `<div class="cart-sum">${h}</div>` : '';
+}
+function refreshPromos(){            // เรียกเมื่อข้อมูลโปรเปลี่ยน และทุก 30 วินาที (โปรเริ่ม/หมดเวลาตามนาฬิกา)
+  renderPromoBanner();
+  updateCartBar();
+  if(document.getElementById('cartModal').classList.contains('open')) renderCartItems();
+}
+setInterval(refreshPromos, 30000);
+
+// Load categories from Firebase
+onValue(ref(db,'categories'), snap => {
+  categories = snap.val() || {};
+  buildTabs();
+  renderMenu();
+});
+
+// Load menu from Firebase
+onValue(ref(db,'menu'), snap => {
+  menuData = snap.val() || {};
+  buildTabs();
+  renderMenu();
+});
+
+function buildTabs(){
+  const present = [...new Set(Object.values(menuData).map(m=>m.category).filter(Boolean))];
+  const cats = orderedCatKeys(present);
+  if(currentCat!=='all' && !cats.includes(currentCat)) currentCat = 'all';
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  const mk = (key,label)=>{
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (currentCat===key ? ' on' : '');
+    btn.textContent = label;
+    btn.onclick = function(){ filterCat(key,this); };
+    tabs.appendChild(btn);
+  };
+  mk('all','ทั้งหมด');
+  cats.forEach(c=>mk(c, (emojiOf(c)+' '+labelOf(c)).trim()));
+}
+
+window.filterCat = function(cat, btn){
+  currentCat = cat;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  renderMenu();
+};
+
+function renderMenu(){
+  const wrap = document.getElementById('menu');
+  const items = Object.entries(menuData).map(([id,v])=>({id,...v}))
+    .filter(m => currentCat==='all' || m.category===currentCat);
+  const cats = currentCat==='all'
+    ? orderedCatKeys([...new Set(items.map(m=>m.category).filter(Boolean))])
+    : [currentCat];
+
+  let html = '';
+  cats.forEach(cat=>{
+    const ci = items.filter(m=>m.category===cat);
+    if(!ci.length) return;
+    html += `<div class="cat-label">${esc(labelOf(cat))}</div><div class="grid">`;
+    ci.forEach(item=>{
+      const inCart = cart.some(c=>c.item.id===item.id);
+      const img = item.image
+        ? `<img class="card-img" src="${esc(item.image)}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
+        : `<div class="card-ph">${emojiOf(item.category)}</div>`;
+      html += `<div class="card${item.soldOut?' sold':''}">
+        ${item.soldOut?'<div class="sold-tag">หมด</div>':''}
+        ${img}
+        <div class="card-body">
+          <div class="card-name">${esc(item.name)}</div>
+          <div class="card-desc">${esc(item.desc||'')}</div>
+          <div class="card-foot">
+            <div class="price">฿${item.price}<small> บาท</small></div>
+            ${!item.soldOut
+              ?`<button class="add-btn${inCart?' in':''}" onclick='openOptions(${JSON.stringify(item.id)})'>${inCart?'✓':'+'}</button>`
+              :'<span style="font-size:.68rem;color:var(--red)">หมด</span>'}
+          </div>
+        </div></div>`;
+    });
+    html += '</div>';
+  });
+  wrap.innerHTML = html || '<div class="state"><div class="ico">🍽️</div><div>ไม่มีเมนู</div></div>';
+}
+
+window.openOptions = function(itemId){
+  const item = menuData[itemId];
+  if(!item) return;
+  pendingItem = {id:itemId, ...item};
+  pendingSelections = {};
+  pendingQty = 1;
+  pendingNote = '';
+
+  // ตัวเลือกทุกกลุ่ม "ไม่บังคับ" — เริ่มต้นไม่เลือกอะไรไว้ ลูกค้าจะเลือกหรือข้ามก็ได้
+
+  renderOptionsModal();
+  document.getElementById('optModal').classList.add('open');
+};
+
+function renderOptionsModal(keepNote){
+  const item = pendingItem;
+  // keepNote = วาดใหม่ในหน้าต่างเดิม (เช่นกดเลือกตัวเลือก) → เก็บสิ่งที่พิมพ์ไว้ / เปิดเมนูใหม่ → เริ่มว่างเสมอ
+  if(keepNote){
+    const prevNote = document.getElementById('noteInput');
+    if(prevNote) pendingNote = prevNote.value;
+  }
+  let extra = 0;
+  if(item.options){
+    Object.entries(item.options).forEach(([gKey,g])=>{
+      const sel = pendingSelections[gKey];
+      if(sel && g.choices && g.choices[sel] && g.choices[sel].extra){
+        extra += g.choices[sel].extra;
+      }
+    });
+  }
+  const unitPrice = item.price + extra;
+  const totalPrice = unitPrice * pendingQty;
+
+  const img = item.image
+    ? `<img class="modal-img" src="${esc(item.image)}">`
+    : `<div class="modal-img-ph">${emojiOf(item.category)}</div>`;
+
+  let optsHtml = '';
+  if(item.options){
+    Object.entries(item.options).forEach(([gKey,g])=>{
+      const sel = pendingSelections[gKey];
+      optsHtml += `<div class="opt-group">
+        <div class="opt-title">${esc(g.label||gKey)}<span class="opt-hint">ไม่บังคับ · แตะซ้ำเพื่อยกเลิก</span></div>
+        <div class="opt-chips">`;
+      if(g.choices){
+        Object.entries(g.choices).forEach(([cKey,c])=>{
+          const isObj = typeof c === 'object';
+          const label = isObj ? c.label : c;
+          const extra = isObj && c.extra ? c.extra : 0;
+          optsHtml += `<div class="opt-chip${sel===cKey?' sel':''}" onclick="selectOpt('${gKey}','${cKey}')">
+            ${esc(label)}${extra?`<span class="opt-extra">+${extra}</span>`:''}
+          </div>`;
+        });
+      }
+      optsHtml += `</div></div>`;
+    });
+  }
+
+  document.getElementById('optModalBody').innerHTML = `
+    ${img}
+    <div class="modal-name">${esc(item.name)}</div>
+    <div class="modal-desc">${esc(item.desc||'')}</div>
+    <div class="modal-price">฿${unitPrice}</div>
+    ${optsHtml}
+    <div class="opt-group">
+      <div class="opt-title">จำนวน</div>
+      <div class="qty-pick">
+        <button class="qty-btn" onclick="changePendingQty(-1)">−</button>
+        <span class="qty-n">${pendingQty}</span>
+        <button class="qty-btn" onclick="changePendingQty(1)">+</button>
+      </div>
+    </div>
+    <div class="note-lbl" style="margin-top:4px;">หมายเหตุ</div>
+    <textarea class="note-input" id="noteInput" rows="2" maxlength="100" placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeOptModal()">ยกเลิก</button>
+      <button class="btn-add" onclick="confirmAdd()">เพิ่มลงตะกร้า ฿${totalPrice}</button>
+    </div>`;
+  document.getElementById('noteInput').value = pendingNote;
+};
+
+window.changePendingQty = function(d){
+  pendingQty = Math.max(1, Math.min(20, pendingQty + d));
+  renderOptionsModal(true);
+};
+
+window.selectOpt = function(gKey, cKey){
+  if(pendingSelections[gKey]===cKey) delete pendingSelections[gKey];   // แตะซ้ำ = ยกเลิก
+  else pendingSelections[gKey] = cKey;
+  renderOptionsModal(true);
+};
+
+window.closeOptModal = function(){
+  document.getElementById('optModal').classList.remove('open');
+  pendingItem = null; pendingNote = ''; pendingQty = 1;
+};
+
+window.confirmAdd = function(){
+  if(!pendingItem) return;
+  const item = pendingItem;
+  const note = (document.getElementById('noteInput')?.value||'').trim().slice(0,100);
+
+  // calc total
+  let extra = 0;
+  const optLabels = [];
+  if(item.options){
+    Object.entries(item.options).forEach(([gKey,g])=>{
+      const sel = pendingSelections[gKey];
+      if(sel && g.choices){
+        const c = g.choices[sel];
+        const isObj = typeof c==='object';
+        const label = isObj?c.label:c;
+        const ex = isObj&&c.extra?c.extra:0;
+        extra += ex;
+        optLabels.push(label+(ex?` +${ex}`:''));
+      }
+    });
+  }
+  const lineTotal = item.price + extra;
+
+  const same = cart.find(c=>c.item.id===item.id && c.note===note && c.optLabels.join('|')===optLabels.join('|'));
+  if(same){
+    same.qty += pendingQty;
+  } else {
+    cart.push({
+      item,
+      selectedOptions: {...pendingSelections},
+      optLabels,
+      note,
+      lineTotal,
+      qty: pendingQty
+    });
+  }
+
+  updateCartBar();
+  closeOptModal();
+  renderMenu();
+};
+
+document.getElementById('optModal').addEventListener('click', e=>{
+  if(e.target.id==='optModal') closeOptModal();
+});
+document.getElementById('cartModal').addEventListener('click', e=>{
+  if(e.target.id==='cartModal') document.getElementById('cartModal').classList.remove('open');
+});
+
+function updateCartBar(){
+  const count = cart.reduce((s,c)=>s+c.qty,0);
+  const pr = pricing();
+  document.getElementById('cartCount').textContent = count;
+  document.getElementById('cartTotal').textContent = pr.net;
+  document.getElementById('cartSubLbl').textContent = pr.discount>0 ? `ยอดสุทธิ (ลด ฿${pr.discount})` : 'ยอดรวม';
+  document.getElementById('cartBar').classList.toggle('hidden', count===0);
+}
+
+window.openCart = function(){
+  renderCartItems();
+  document.getElementById('cartModal').classList.add('open');
+};
+
+function renderCartItems(){
+  const pr = pricing();
+  shownNet = pr.net;
+  document.getElementById('sheetTotal').textContent = pr.net;
+  document.getElementById('sheetTotalLbl').textContent = pr.discount>0 ? 'ยอดสุทธิ' : 'ยอดรวม';
+  renderCartSummary(pr);
+  if(!cart.length){
+    document.getElementById('cartItems').innerHTML='<div class="empty-cart">ยังไม่มีรายการ</div>';
+    return;
+  }
+  document.getElementById('cartItems').innerHTML = cart.map((c,i)=>`
+    <div class="ci">
+      <div style="flex:1">
+        <div class="ci-name">${esc(c.item.name)}</div>
+        ${c.optLabels.length?`<div class="ci-opts">${esc(c.optLabels.join(' · '))}</div>`:''}
+        ${c.note?`<div class="ci-note">📝 ${esc(c.note)}</div>`:''}
+        <div class="ci-price">฿${c.lineTotal} × ${c.qty} = ฿${c.lineTotal*c.qty}</div>
+      </div>
+      <div class="qty-row">
+        <button class="qty-btn" onclick="changeCartQty(${i},-1)">−</button>
+        <span class="qty-n">${c.qty}</span>
+        <button class="qty-btn" onclick="changeCartQty(${i},1)">+</button>
+      </div>
+    </div>`).join('');
+}
+
+window.changeCartQty = function(i,d){
+  if(!cart[i]) return;
+  cart[i].qty = Math.min(20, cart[i].qty + d);
+  if(cart[i].qty<=0) cart.splice(i,1);
+  updateCartBar();
+  renderCartItems();
+  renderMenu();
+};
+
+window.placeOrder = async function(){
+  if(!tableNo && !isTakeaway){alert('กรุณาสแกน QR Code ที่โต๊ะ (หรือ QR สั่งกลับบ้าน) ก่อนสั่งอาหารครับ');return;}
+  if(!cart.length){alert('ยังไม่มีรายการ');return;}
+  let custName = '';
+  if(isTakeaway){
+    const inp = document.getElementById('tkName');
+    custName = inp.value.replace(/\s+/g,' ').trim().slice(0,30);
+    if(custName) inp.value = custName;                    // ช่องแสดงชื่อที่จัดระเบียบแล้ว (ตรงกับที่ส่งเข้าครัว)
+    inp.classList.toggle('bad', !custName);
+    document.getElementById('tkErr').textContent = custName ? '' : 'กรุณาใส่ชื่อผู้รับก่อนสั่งครับ';
+    if(!custName){ inp.focus(); return; }
+  }
+  const pr = pricing();
+  if(shownNet !== null && pr.net !== shownNet){      // โปรเริ่ม/หมดเวลา/ถูกแก้ ระหว่างที่ลูกค้าเปิดตะกร้าอยู่ → ให้เห็นยอดใหม่ก่อนยืนยัน
+    renderCartItems(); updateCartBar();
+    alert(`โปรโมชั่นมีการเปลี่ยนแปลง ยอดสุทธิตอนนี้ ฿${pr.net}\nกรุณาตรวจสอบแล้วกดสั่งอาหารอีกครั้งครับ`);
+    return;
+  }
+  const btn = document.querySelector('.place-btn');
+  btn.textContent='กำลังส่ง...';btn.disabled=true;
+  try{
+    const items = cart.map(c=>{
+      const opts = c.optLabels.join(', ');
+      const note = c.note;
+      let name = c.item.name;
+      if(opts) name += ` (${opts})`;
+      if(note) name += ` [${note}]`;
+      if(c.qty>1) name += ` x${c.qty}`;
+      return {name, price:c.lineTotal*c.qty};
+    });
+    const order = isTakeaway
+      ? { table:'0', type:'takeaway', customerName:custName, clientId, items, total:pr.net, status:'รอดำเนินการ', createdAt: serverTimestamp() }
+      : { table:tableNo, items, total:pr.net, status:'รอดำเนินการ', createdAt: serverTimestamp() };
+    if(pr.discount > 0){      // total = subtotal − discount (กฎของ Firebase ตรวจให้ตรงกับโปรจริง)
+      Object.assign(order, { subtotal:pr.subtotal, discount:pr.discount, promoId:pr.promo.id, promo:pr.promo.name, promoType:pr.promo.type, promoValue:pr.promo.value });
+    }
+    await push(ref(db,'orders'), order);
+    document.getElementById('cartModal').classList.remove('open');
+    document.getElementById('successTable').textContent = isTakeaway ? `🥡 กลับบ้าน · ${custName}` : `โต๊ะ ${tableNo}`;
+    document.getElementById('successSub').innerHTML = (isTakeaway
+      ? 'ครัวได้รับออเดอร์แล้ว<br>เมื่อพร้อมแล้วจะเรียกชื่อรับของนะครับ ☕'
+      : 'ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕')
+      + (pr.discount>0 ? `<br>🎉 ประหยัด ฿${pr.discount.toLocaleString('th-TH')} จากโปร “${esc(pr.promo.name)}”` : '');
+    document.getElementById('successScreen').classList.add('show');
+  }catch(e){alert('เกิดข้อผิดพลาด กรุณาลองใหม่ครับ\n'+e.message);}
+  finally{btn.textContent='สั่งอาหาร →';btn.disabled=false;}
+};
+
+window.resetOrder = function(){
+  cart=[];
+  updateCartBar();
+  document.getElementById('successScreen').classList.remove('show');
+  // show order history button after first order
+  if(tableOrders.length>0){
+    document.getElementById('ordersBtn').classList.add('show');
+  }
+};
+</script>
+</body>
+</html>

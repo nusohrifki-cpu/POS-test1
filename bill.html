@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<script src="config.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>เช็คบิล — ชื่อร้านของคุณ</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="favicon.png">
+<meta name="theme-color" content="#f6f4ee">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{--bg:#f6f4ee;--white:#fff;--border:#e5e1d6;--text:#111111;--muted:#8c887d;--brand:#111111;--brand-light:#eeebe2;--green:#16a34a;--green-bg:#f0fdf4;}
+body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+.hdr{background:var(--white);border-bottom:1px solid var(--border);padding:16px 22px;display:flex;align-items:center;justify-content:space-between;}
+.brand{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.2rem;font-weight:700;color:var(--brand);}
+.sub{font-size:.62rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;}
+.back-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:10px;padding:7px 16px;font-family:'Noto Sans Thai',sans-serif;font-size:.78rem;cursor:pointer;display:none;}
+
+.sel-wrap{padding:24px 22px;}
+.sel-card{background:var(--white);border:1.5px solid var(--border);border-radius:18px;padding:22px;}
+.sel-title{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:4px;}
+.sel-sub{font-size:.78rem;color:var(--muted);margin-bottom:18px;}
+.tbl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:18px;}
+@media(max-width:520px){.tbl-grid{grid-template-columns:repeat(3,minmax(0,1fr));}}
+.tbl-btn{background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:13px 8px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;transition:all .15s;}
+.tbl-btn.on{background:var(--brand);border-color:var(--brand);color:#fff;}
+.tbl-btn{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;white-space:nowrap;}
+.tbl-st{font-size:.64rem;font-weight:600;padding:1px 7px;border-radius:99px;white-space:nowrap;}
+.st-free{background:#e8e6dc;color:#5f5a4e;}
+.st-wait{background:#fde8cf;color:#9a4a00;}
+.st-cook{background:#d9e8fb;color:#1b4f8f;}
+.st-done{background:#d8f0dc;color:#1f6b33;}
+.tbl-btn.on .tbl-st{background:rgba(255,255,255,.22);color:#fff;}
+
+.open-btn{width:100%;background:var(--brand);color:#fff;border:none;border-radius:14px;padding:14px;font-family:'Noto Sans Thai',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;}
+.open-btn:disabled{opacity:.4;cursor:not-allowed;}
+
+.bill-wrap{padding:22px;display:none;}
+.bill-card{background:var(--white);border:1.5px solid var(--border);border-radius:18px;overflow:hidden;max-width:460px;margin:0 auto;}
+.b-head{padding:22px;text-align:center;border-bottom:1px solid var(--border);}
+.b-cafe{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.35rem;font-weight:700;color:var(--brand);}
+.b-tbl{display:inline-block;background:var(--brand-light);color:var(--brand);font-weight:700;font-size:.8rem;border:1px solid #d9d5c8;border-radius:20px;padding:4px 16px;margin:8px 0 4px;}
+.b-date{font-size:.7rem;color:var(--muted);}
+.b-orders{padding:0 22px;}
+.round{margin:14px 0;}
+.round-lbl{font-size:.6rem;font-weight:600;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.round-lbl::after{content:'';flex:1;height:1px;background:var(--border);}
+.item-row{display:flex;align-items:flex-start;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--border);}
+.item-row:last-child{border:none;}
+.item-name{font-size:.85rem;flex:1;padding-right:8px;line-height:1.4;}
+.item-price{font-size:.85rem;font-weight:600;white-space:nowrap;}
+.b-summary{margin:0 22px;border-top:1.5px solid var(--border);padding:14px 0;}
+.sum-row{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted);padding:3px 0;}
+.sum-total{display:flex;justify-content:space-between;font-size:1.05rem;font-weight:700;padding-top:10px;border-top:1px solid var(--border);margin-top:8px;}
+.sum-total span:last-child{color:var(--brand);}
+.b-actions{padding:14px 22px 22px;display:flex;gap:10px;}
+.act-btn{flex:1;border:none;border-radius:14px;padding:13px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;}
+.btn-paid{background:var(--green);color:#fff;}
+.btn-print{background:var(--bg);color:var(--text);border:1.5px solid var(--border);}
+.paid-screen{display:none;flex-direction:column;align-items:center;padding:44px 22px;text-align:center;gap:10px;}
+.paid-icon{font-size:2.8rem;animation:pop .4s ease;}
+@keyframes pop{0%{transform:scale(0)}80%{transform:scale(1.15)}100%{transform:scale(1)}}
+.paid-h{font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.3rem;font-weight:700;color:var(--brand);}
+.paid-amt{font-size:1.8rem;font-weight:700;color:var(--green);}
+.paid-sub{font-size:.78rem;color:var(--muted);line-height:1.7;}
+.tk-sec{margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+.tk-title{font-size:.82rem;font-weight:600;margin-bottom:10px;}
+.tk-title small{color:var(--muted);font-weight:400;}
+.tk-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:11px 14px;margin-bottom:8px;cursor:pointer;font-family:inherit;color:var(--text);}
+.tk-row:hover{border-color:var(--text);}
+.tk-name{flex:1;font-weight:600;font-size:.9rem;}
+.tk-meta{display:block;font-size:.7rem;font-weight:400;color:var(--muted);margin-top:2px;}
+.tk-amt{font-weight:700;}
+.b-disc{display:flex;justify-content:space-between;font-size:.8rem;color:#15803d;font-weight:600;padding:5px 0 2px;}
+.sum-row.disc{color:#15803d;font-weight:600;}
+.no-orders{text-align:center;padding:36px 22px;color:var(--muted);}
+.loading{text-align:center;padding:40px;color:var(--muted);}
+
+/* PROMPTPAY QR */
+.qr-section{margin:0 22px 22px;border:1.5px solid #d9d5c8;border-radius:14px;padding:16px;background:var(--brand-light);text-align:center;}
+.qr-title{font-size:.72rem;font-weight:600;color:var(--brand);letter-spacing:.06em;text-transform:uppercase;margin-bottom:10px;}
+.qr-amount{font-size:1.1rem;font-weight:700;color:var(--brand);margin-bottom:12px;}
+.qr-canvas{border-radius:10px;background:#fff;padding:10px;display:inline-block;}
+.qr-no-account{font-size:.78rem;color:var(--muted);padding:12px;background:var(--bg);border-radius:10px;border:1px dashed var(--border);}
+.qr-phone{font-size:.72rem;color:var(--muted);margin-top:8px;}
+
+/* พิมพ์ใบเสร็จความร้อน 58 มม. (พื้นที่พิมพ์จริงประมาณ 48 มม.) */
+@page{size:58mm auto;margin:0;}
+@media print{
+  *{break-inside:auto!important;page-break-inside:auto!important;break-before:auto!important;break-after:auto!important;}
+  html,body{width:100%;height:auto!important;margin:0;background:#fff!important;color:#000!important;}
+  .hdr,.sel-wrap,.ps-row,.b-actions,.bt-note,.back-btn,.paid-screen{display:none!important;}
+  .bill-wrap{padding:0!important;display:block!important;}
+  .bill-card{width:100%;max-width:none;margin:0;padding:0 5vw;box-sizing:border-box;border:none!important;border-radius:0;overflow:visible;font-size:calc(4.4vw*var(--ps,2.4));color:#000;}
+  .bill-card *{color:#000!important;background:transparent!important;border-color:#000!important;}
+  .b-head{padding:6.9vw 0 3.4vw;}
+  .b-logo{width:55vw;max-width:100%;margin:0 auto 3.4vw;filter:grayscale(1) contrast(2);}
+  .b-tbl{border:1px solid #000;padding:1px 10px;margin:1.7vw 0;font-size:calc(4.8vw*var(--ps,2.4));}
+  .b-date{font-size:calc(4vw*var(--ps,2.4));}
+  .b-orders,.b-summary{margin:0;padding-left:0;padding-right:0;}
+  .round{margin:3.4vw 0;}
+  .round-lbl{font-size:calc(3.6vw*var(--ps,2.4));letter-spacing:0;margin-bottom:1.7vw;}
+  .item-row{padding:1px 0;border-bottom:1px dotted #000;}
+  .item-name,.item-price{font-size:calc(4.4vw*var(--ps,2.4));line-height:1.3;}
+  .b-disc{font-size:calc(4vw*var(--ps,2.4));display:flex;justify-content:space-between;}
+  .sum-row{font-size:calc(4.4vw*var(--ps,2.4));padding:1px 0;}
+  .sum-total{font-size:calc(4.6vw*var(--ps,2.4));border-top:1px solid #000;margin-top:3.4vw;padding-top:3.4vw;}
+  .qr-section{margin:5.2vw -5vw 0;padding:0;border:none!important;}
+  .qr-title{font-size:calc(3.6vw*var(--ps,2.4));letter-spacing:0;margin-bottom:1.7vw;}
+  .qr-amount{font-size:calc(4.8vw*var(--ps,2.4));margin-bottom:1.7vw;}
+  .qr-canvas{padding:0;margin:0;border-radius:0;width:100vw;}
+  .qr-canvas img,.qr-canvas canvas{width:100vw!important;height:100vw!important;max-width:none!important;display:block;margin:0;}
+  .qr-title,.qr-amount,.qr-phone{padding:0 5vw;}
+  .qr-phone{font-size:calc(3.6vw*var(--ps,2.4));}
+  .print-foot{display:block!important;text-align:center;font-size:calc(4vw*var(--ps,2.4));margin:5.2vw 0 10.3vw;}
+}
+.print-foot{display:none;}
+.bt-btn{background:#fff;border:1.5px solid var(--border)!important;color:#111;}
+.bt-note{padding:0 22px 12px;font-size:.72rem;color:var(--muted);text-align:center;}
+.ps-row{display:flex;align-items:center;gap:6px;padding:0 22px 10px;font-size:.74rem;color:var(--muted);flex-wrap:wrap;}
+.ps-row button{border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:6px 12px;font:600 .76rem 'Noto Sans Thai',sans-serif;cursor:pointer;color:#111;}
+.ps-row button.on{background:#111;color:#fff;border-color:#111;}
+
+/* โลโก้ ชื่อร้านของคุณ */
+.brand-logo{height:20px;width:auto;display:block;}
+.b-logo{display:block;width:150px;max-width:60%;height:auto;margin:0 auto 6px;}
+.sub{margin-top:4px;}
+
+.sp-box{margin:0 22px 14px;border:1.5px dashed #111;border-radius:14px;padding:12px;}
+.sp-t{font-size:.78rem;font-weight:700;margin-bottom:8px;}
+.sp-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1.5px solid #111;border-radius:12px;padding:10px 12px;margin-bottom:6px;font:600 .85rem 'Noto Sans Thai',sans-serif;color:#111;cursor:pointer;}
+.sp-btn:disabled{opacity:.45;cursor:not-allowed;}
+.sp-btn small{display:block;font-weight:400;color:#5f5a4e;font-size:.7rem;}
+.sp-cancel{background:#f6f4ee;}
+.sp-note{font-size:.7rem;color:#5f5a4e;margin-top:4px;}
+@media print{.sp-box{display:none!important;}}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div><img class="brand-logo" src="logo-line-ink.png" alt="ชื่อร้านของคุณ"><div class="sub">Bill</div></div>
+  <button class="back-btn" id="backBtn" onclick="showSelector()">← เลือกบิลอื่น</button>
+</div>
+
+<div class="sel-wrap" id="selWrap">
+  <div class="sel-card">
+    <div class="sel-title">เช็คบิล</div>
+    <div class="sel-sub">เลือกโต๊ะที่ต้องการออกบิลครับ</div>
+    <div class="tbl-grid" id="tblGrid"></div>
+    <button class="open-btn" id="openBtn" onclick="openBill()" disabled>เปิดบิล →</button>
+    <div class="tk-sec" id="tkSec" hidden>
+      <div class="tk-title">🥡 สั่งกลับบ้าน <small>(ยังไม่ชำระ · แยกบิลทีละออเดอร์)</small></div>
+      <div id="tkList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bill-wrap" id="billWrap">
+  <div class="bill-card">
+    <div class="b-head">
+      <img class="b-logo" src="logo-word-ink.png" alt="ชื่อร้านของคุณ">
+      <div class="b-tbl" id="bTable"></div>
+      <div class="b-date" id="bDate"></div>
+    </div>
+    <div id="billBody"></div>
+  </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
+import { promoState, isManual, allocateManual, headline } from './promo.js?v=4';
+import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=10';
+import { watchOrders } from './orders-live.js?v=1';
+import { getDatabase, ref, onValue, update, get, set, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = SHOP.firebase;
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+await requireStaff(app);   // ต้องล็อกอินพนักงานก่อน จึงจะโหลดข้อมูลต่อ
+const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let selectedTable = null;
+let selectedTakeaway = null;   // id ของออเดอร์กลับบ้านที่กำลังเช็คบิล (แยกบิลทีละออเดอร์)
+let allOrders = {};
+let promptPayNumber = '';
+
+// load PromptPay number from Firebase settings
+onValue(ref(db,'settings/promptpay'), snap=>{
+  promptPayNumber = snap.val()||'';
+});
+
+// PromptPay QR generator (EMV QR standard)
+function generatePromptPayPayload(phone, amount){
+  const cleanPhone = phone.replace(/[^0-9]/g,'');
+  // 10 หลัก = เบอร์โทร (sub-tag 01) · 13 หลัก = เลขบัตรประชาชน/เลขผู้เสียภาษี (02) · 15 หลัก = e-Wallet ID (03)
+  const subTag = cleanPhone.length===13 ? '02' : cleanPhone.length===15 ? '03' : '01';
+  const formattedPhone = subTag==='01' ? '0066' + cleanPhone.substring(1) : cleanPhone;
+
+  function pad(val){ return val.toString().padStart(2,'0'); }
+  function field(id, val){ return pad(id) + pad(val.length) + val; }
+
+  const target = field(0,'A000000677010111') + field(Number(subTag),formattedPhone);
+  const merchantInfo = field(29, target);
+  const amountStr = amount.toFixed(2);
+
+  let payload =
+    field(0,'01') +           // Payload Format Indicator
+    field(1,'12') +            // Point of Initiation (12=dynamic)
+    merchantInfo +             // Merchant Account Info
+    field(53,'764') +          // Transaction Currency (764=THB)
+    field(54,amountStr) +      // Transaction Amount
+    field(58,'TH') +           // Country Code
+    '6304';                    // CRC field ID + length placeholder
+
+  // CRC-16/CCITT-FALSE
+  function crc16(str){
+    let crc=0xFFFF;
+    for(let i=0;i<str.length;i++){
+      crc^=str.charCodeAt(i)<<8;
+      for(let j=0;j<8;j++){
+        crc=(crc&0x8000)?(crc<<1)^0x1021:(crc<<1);
+      }
+    }
+    return (crc&0xFFFF).toString(16).toUpperCase().padStart(4,'0');
+  }
+
+  return payload + crc16(payload);
+}
+
+// รายชื่อโต๊ะจากหน้า Admin (settings/tables) + โต๊ะที่ยังมีออเดอร์ค้างชำระ (กันออเดอร์ตกหล่นแม้โต๊ะถูกลบไปแล้ว)
+let tableList = [...DEFAULT_TABLES];
+function renderTableButtons(){
+  const nums = new Set(tableList);
+  Object.values(allOrders).forEach(o=>{
+    if(o && o.status!=='ชำระแล้ว'){ const n=parseInt(o.table,10); if(Number.isInteger(n) && n>=1) nums.add(n); }
+  });
+  const list = [...nums].sort((a,b)=>a-b);
+  const grid = document.getElementById('tblGrid');
+  const stOf = n=>{
+    const os = Object.values(allOrders).filter(o=>o && o.type!=='takeaway' && String(o.table)===String(n) && o.status!=='ชำระแล้ว');
+    if(!os.length) return ['free','ว่าง'];
+    if(os.some(o=>o.status==='รอดำเนินการ')) return ['wait','รอดำเนินการ'];
+    if(os.some(o=>o.status==='กำลังทำ')) return ['cook','กำลังทำ'];
+    return ['done','รอเช็คบิล'];
+  };
+  const sts = list.map(stOf);
+  const sig = list.map((n,k)=>n+':'+sts[k][0]).join(',');
+  if(grid.dataset.sig===sig) return;               // ไม่เปลี่ยน ไม่ต้องสร้างปุ่มใหม่ทุกครั้งที่มีออเดอร์เข้า
+  grid.dataset.sig = sig;
+  grid.innerHTML = '';
+  if(!list.length){ grid.innerHTML='<div style="grid-column:1/-1;color:var(--muted);font-size:.82rem;text-align:center;padding:10px 0;">ยังไม่มีโต๊ะ — เพิ่มได้ที่หน้า Admin</div>'; return; }
+  list.forEach((i,k)=>{
+    const btn=document.createElement('button');
+    btn.className='tbl-btn'+(i===selectedTable?' on':'');
+    btn.innerHTML=`<span>โต๊ะ ${i}</span><span class="tbl-st st-${sts[k][0]}">${sts[k][1]}</span>`;
+    btn.onclick=function(){
+      selectedTable=i; selectedTakeaway=null;
+      document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
+      this.classList.add('on');
+      document.getElementById('openBtn').disabled=false;
+    };
+    grid.appendChild(btn);
+  });
+}
+onValue(ref(db,'settings/tables'), snap=>{ tableList = normalizeTables(snap.val()); renderTableButtons(); });
+
+let promoList = [];
+onValue(ref(db,'promotions'), snap=>{ promoList = Object.entries(snap.val()||{}).map(([id,p])=>({id,...p})); });
+mountSoundButton();
+watchCalls(db,{ref,onValue,remove});
+let firstOrders=true, prevCount=0;
+// load orders from Firebase
+watchOrders({ref,query,orderByChild,startAt,equalTo,onValue}, db, data=>{ allOrders = data; const c=Object.keys(allOrders).length; if(!firstOrders && c>prevCount) playOrderSound(); firstOrders=false; prevCount=c; renderTableButtons(); renderTakeawayList(); }, {days:1});
+
+// ออเดอร์กลับบ้านที่ยังไม่ชำระ: แสดงเป็นรายการ แตะแล้วเปิดบิลของออเดอร์นั้นใบเดียว
+function renderTakeawayList(){
+  const list = Object.entries(allOrders).map(([id,v])=>({id,...v}))
+    .filter(o=>o && o.type==='takeaway' && o.status!=='ชำระแล้ว')
+    .sort((a,b)=>a.createdAt-b.createdAt);
+  const box = document.getElementById('tkList');
+  const sig = list.map(o=>[o.id,o.status,o.total,o.customerName].join('|')).join(',');
+  if(box.dataset.sig===sig) return;
+  box.dataset.sig = sig;
+  document.getElementById('tkSec').hidden = list.length===0;
+  box.innerHTML = list.map(o=>{
+    const time = o.createdAt ? new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}) : '';
+    const n = Array.isArray(o.items) ? o.items.length : 0;
+    return `<button class="tk-row" data-id="${esc(o.id)}"><span class="tk-name">${esc(o.customerName||'-')}<span class="tk-meta">${time} · ${n} รายการ · ${esc(o.status)}</span></span><span class="tk-amt">฿${esc(o.total)}</span></button>`;
+  }).join('');
+}
+document.getElementById('tkList').addEventListener('click', e=>{
+  const b = e.target.closest('.tk-row'); if(!b) return;
+  selectedTakeaway = b.dataset.id; selectedTable = null;
+  openBill();
+});
+
+// ออเดอร์ที่ต้องเก็บเงินตอนนี้: โต๊ะ = ทุกรอบที่ยังไม่ชำระของโต๊ะนั้น / กลับบ้าน = ออเดอร์เดียวที่เลือก
+function targetOrders(){
+  if(selectedTakeaway){
+    const o = allOrders[selectedTakeaway];
+    return o && o.status!=='ชำระแล้ว' ? [{id:selectedTakeaway,...o}] : [];
+  }
+  const tNum = String(selectedTable);
+  return Object.entries(allOrders).map(([id,v])=>({id,...v}))
+    .filter(o=>o.type!=='takeaway' && String(o.table)===tNum && o.status!=='ชำระแล้ว')
+    .sort((a,b)=>a.createdAt-b.createdAt);
+}
+
+window.applyManualPromo = async function(pid){
+  const p = promoList.find(x=>x.id===pid); if(!p) return;
+  if(promoState(p, Date.now())!=='running'){ alert('โปรนี้หมดเวลา/ปิดอยู่แล้วครับ'); return openBill(); }
+  const orders = targetOrders();
+  const al = allocateManual(p, orders);
+  if(al.error){ alert(al.error); return; }
+  const who = selectedTakeaway ? 'ลูกค้ากลับบ้าน' : `โต๊ะ ${selectedTable}`;
+  if(!confirm(`ยืนยันว่า${who}เข้าเงื่อนไข “${p.name}” แล้ว?\nส่วนลดรวม ฿${al.discount.toLocaleString()}`)) return;
+  const upd = {};
+  al.items.forEach(i=>{
+    const b = `orders/${i.id}/`;
+    upd[b+'subtotal']=i.subtotal; upd[b+'discount']=i.discount; upd[b+'total']=i.subtotal-i.discount;
+    upd[b+'promoId']=p.id; upd[b+'promo']=p.name; upd[b+'promoType']=p.type; upd[b+'promoValue']=Number(p.value); upd[b+'manual']=true;
+  });
+  try{ await update(ref(db), upd); }catch(e){ alert('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งครับ'); return; }
+  openBill();
+};
+window.cancelManualPromo = async function(){
+  const list = targetOrders().filter(o=>o.manual);
+  if(!list.length) return;
+  if(!confirm('ยกเลิกส่วนลดโปรพนักงานของบิลนี้?')) return;
+  const upd = {};
+  list.forEach(o=>{
+    const b = `orders/${o.id}/`;
+    upd[b+'total'] = Number(o.subtotal) || (Number(o.total)+Number(o.discount||0));
+    ['subtotal','discount','promoId','promo','promoType','promoValue','manual'].forEach(k=>{ upd[b+k]=null; });
+  });
+  try{ await update(ref(db), upd); }catch(e){ alert('บันทึกไม่สำเร็จ ลองใหม่อีกครั้งครับ'); return; }
+  openBill();
+};
+
+window.openBill = async function(){
+  if(!selectedTable && !selectedTakeaway) return;
+  const orders = targetOrders();
+  const tkName = selectedTakeaway ? ((allOrders[selectedTakeaway]||{}).customerName||'-') : '';
+
+  document.getElementById('bTable').textContent = selectedTakeaway ? `🥡 กลับบ้าน · ${tkName}` : `โต๊ะ ${selectedTable}`;
+  document.getElementById('bDate').textContent=new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
+  document.getElementById('selWrap').style.display='none';
+  document.getElementById('billWrap').style.display='block';
+  document.getElementById('backBtn').style.display='block';
+
+  if(!orders.length){
+    document.getElementById('billBody').innerHTML='<div class="no-orders">🧾 ไม่พบออเดอร์ที่ยังไม่ชำระ</div>';
+    return;
+  }
+
+  let grandTotal=0, subSum=0, discSum=0;
+  let html='<div class="b-orders">';
+  orders.forEach((o,i)=>{
+    const items=Array.isArray(o.items)?o.items:[];
+    const total=Number(o.total)||0;               // ยอดสุทธิ (หลังหักส่วนลดแล้ว)
+    const disc=Number(o.discount)||0;
+    grandTotal+=total; discSum+=disc; subSum+=total+disc;
+    const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
+    html+=`<div class="round"><div class="round-lbl">${selectedTakeaway ? 'ออเดอร์กลับบ้าน' : `รอบที่ ${i+1}`} · ${time}</div>`;
+    items.forEach(it=>{
+      html+=`<div class="item-row"><span class="item-name">${esc(it.name)}</span><span class="item-price">฿${esc(it.price)}</span></div>`;
+    });
+    html+=`</div>`;
+  });
+  html+='</div>';
+
+  // ---- โปรโมชั่นที่พนักงานกดใช้เอง (เช่น เช็คอิน) ----
+  const manualDone = orders.filter(o=>o.manual);
+  let spHtml = '';
+  if(manualDone.length){
+    spHtml = `<div class="sp-box"><div class="sp-t">🎟️ ใช้โปรพนักงานแล้ว: ${esc(manualDone[0].promo||'')}</div><button class="sp-btn sp-cancel" onclick="cancelManualPromo()">↩ ยกเลิกส่วนลดนี้</button></div>`;
+  } else {
+    const now = Date.now();
+    const mp = promoList.filter(p=>isManual(p) && promoState(p, now)==='running');
+    if(mp.length){
+      spHtml = `<div class="sp-box"><div class="sp-t">🎟️ โปรโมชั่นพนักงาน (ตรวจเงื่อนไขก่อนกด)</div>` + mp.map(p=>{
+        const al = allocateManual(p, orders);
+        const sub = al.error ? esc(al.error) : `ลดได้ ฿${al.discount.toLocaleString()}${al.skipped?` · ข้าม ${al.skipped} ออเดอร์ที่มีส่วนลดแล้ว`:''}`;
+        return `<button class="sp-btn" ${al.error?'disabled':''} onclick="applyManualPromo('${esc(p.id)}')"><span>${esc(p.name)}<small>${sub}</small></span><span>${esc(headline(p))}</span></button>`;
+      }).join('') + `</div>`;
+    }
+  }
+  html+=spHtml;
+  html+=`<div class="b-summary">
+    <div class="sum-row">${selectedTakeaway ? `<span>สั่งกลับบ้าน</span><span>${esc(tkName)}</span>` : `<span>จำนวน ${orders.length} รอบ</span><span>${orders.length} ออเดอร์</span>`}</div>
+    ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div>${[...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))].map(n=>`<div class="b-disc"><span>🎉 ${esc(n)}</span><span></span></div>`).join('')}<div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
+    <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
+  </div>
+  <div class="b-actions">
+    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์ใบเสร็จ</button>
+    ${/Android/i.test(navigator.userAgent) ? '<button class="act-btn bt-btn" onclick="rawbtPrint()">🤖 พิมพ์ผ่าน RawBT (Android)</button>' : ''}
+    <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
+  </div>
+  <div class="bt-note" id="btNote"></div>
+  <div class="qr-section" id="qrSection">
+    <div class="qr-title">💳 ชำระเงินผ่าน PromptPay</div>
+    <div class="qr-amount">฿${grandTotal.toLocaleString()}</div>
+    <div id="qrBox"></div>
+  </div>
+  <div class="print-foot">${esc(SHOP.receiptThanks)}${(SHOP.receiptLines||[]).map(t=>'<br>'+esc(t)).join('')}</div>
+  <div class="paid-screen" id="paidScreen">
+    <div class="paid-icon">🎉</div>
+    <div class="paid-h">ชำระเงินแล้ว</div>
+    <div class="paid-amt">฿${grandTotal.toLocaleString()}</div>
+    <div class="paid-sub">ขอบคุณที่ใช้บริการครับ<br>แวะมาใหม่นะครับ ☕</div>
+    <button class="act-btn" style="background:var(--bg);border:1.5px solid var(--border);" onclick="showSelector()">เช็คบิลรายการอื่น</button>
+  </div>`;
+
+  document.getElementById('billBody').innerHTML=html; applyPS(); { const q=document.getElementById('btQrSel'); if(q) q.value=String(btQrSize()); }
+
+  // generate PromptPay QR (แยกเป็นฟังก์ชัน และเรียกท้ายสุดแบบไม่รอ — QR โหลดช้า/ล้มเหลว ต้องไม่กระทบปุ่ม "ชำระแล้ว")
+  const renderQR = async () => {
+  const qrBox = document.getElementById('qrBox');
+  if(promptPayNumber){
+    // load QRCode library (timeout 8 วิ ถ้าโหลดไม่ได้จะแจ้งแทนการค้าง)
+    if(!window.QRCode){
+      await new Promise(res=>{
+        const s=document.createElement('script');
+        s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+        s.onload=res; s.onerror=res; setTimeout(res,8000);
+        document.head.appendChild(s);
+      });
+    }
+    try{
+      if(!window.QRCode) throw new Error('QR library not loaded');
+      const payload = generatePromptPayPayload(promptPayNumber, grandTotal);
+      qrBox.innerHTML='<div class="qr-canvas" id="qrCanvas"></div>';
+      new QRCode(document.getElementById('qrCanvas'),{
+        text: payload,
+        width: 260, height: 260,
+        colorDark:'#111111', colorLight:'#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+      const d = promptPayNumber; const phone = d.length===10 ? d.replace(/(\d{3})(\d{3})(\d{4})/,'$1-$2-$3') : d.length===13 ? d.replace(/(\d)(\d{4})(\d{5})(\d{2})(\d)/,'$1-$2-$3-$4-$5') : d;
+      qrBox.insertAdjacentHTML('beforeend',`<div class="qr-phone">PromptPay: ${phone}</div>`);
+    }catch(e){
+      qrBox.innerHTML=`<div class="qr-no-account">ไม่สามารถสร้าง QR ได้ กรุณาตรวจสอบเบอร์ PromptPay</div>`;
+    }
+  } else {
+    qrBox.innerHTML=`<div class="qr-no-account">ยังไม่ได้ตั้งค่าเบอร์ PromptPay<br><span style="font-size:.72rem;">ตั้งค่าได้ที่หน้า Admin</span></div>`;
+  }
+  };
+
+  window.markPaid = async function(total){
+    const toUpdate = targetOrders().map(o=>[o.id]);
+    for(const [id] of toUpdate){
+      await update(ref(db,`orders/${id}`),{status:'ชำระแล้ว'});
+    }
+    document.querySelectorAll('.b-actions').forEach(e=>e.style.display='none');
+    document.getElementById('paidScreen').style.display='flex';
+  };
+
+  renderQR();
+};
+
+
+// ---- พิมพ์ผ่านแอป "Bluetooth Print" (iPhone): ส่งใบเสร็จเป็น JSON ผ่าน Firebase แล้วเปิดแอปด้วย bprint:// ----
+function btQrSize(){ let v=150; try{ v=parseInt(localStorage.getItem((SHOP.key+'.btqr')))||150; }catch(e){} return v; }
+window.setBtQr=function(v){ try{ localStorage.setItem((SHOP.key+'.btqr'),String(v)); }catch(e){} const n=document.getElementById('btQrSel'); if(n) n.value=String(v); };
+function buildReceiptLines(){
+  const orders = targetOrders();
+  if(!orders.length) return null;
+  const T = (content,o={})=>({type:0,content:String(content),bold:o.bold?1:0,align:o.align||0,format:o.format||0});
+  const SEP = T('--------------------------------');
+  const DBL = T('================================');
+  const BLANK = T(' ');
+  const money = n=>'฿'+Number(n).toLocaleString('en-US');
+  const L = [];
+  const tkName = selectedTakeaway ? ((allOrders[selectedTakeaway]||{}).customerName||'-') : '';
+  L.push({type:1,path:location.origin+location.pathname.replace(/[^/]*$/,'')+'logo-print.png',align:1});
+  L.push(BLANK);
+  L.push(T(selectedTakeaway ? 'สั่งกลับบ้าน' : 'โต๊ะ '+selectedTable,{bold:1,align:1,format:1}));
+  if(selectedTakeaway) L.push(T(tkName,{align:1}));
+  L.push(T(new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}),{align:1}));
+  L.push(SEP);
+  let grand=0, disc=0, sub=0;
+  orders.forEach((o,i)=>{
+    const total=Number(o.total)||0, d=Number(o.discount)||0;
+    grand+=total; disc+=d; sub+=total+d;
+    const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'';
+    if(i>0) L.push(BLANK);
+    L.push(T((selectedTakeaway?'ออเดอร์กลับบ้าน':'รอบที่ '+(i+1))+' · '+time,{bold:1}));
+    // รวมรายการซ้ำในรอบเดียวกัน เช่น ชาเขียว ×2
+    const grp = new Map();
+    (Array.isArray(o.items)?o.items:[]).forEach(it=>{
+      const k = it.name+'\u0000'+it.price;
+      const g = grp.get(k) || {name:it.name,price:Number(it.price)||0,n:0};
+      g.n++; grp.set(k,g);
+    });
+    grp.forEach(g=>L.push(T(g.n>1 ? g.name+' ×'+g.n+'  '+money(g.price*g.n) : g.name+'  '+money(g.price))));
+  });
+  L.push(SEP);
+  if(disc>0){
+    const names=[...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))];
+    L.push(T('รวมก่อนลด  '+money(sub),{align:2}));
+    names.forEach(n=>L.push(T('โปร: '+n,{format:4})));
+    L.push(T('ส่วนลดรวม  -'+money(disc),{align:2}));
+  }
+  L.push(DBL);
+  L.push(T('ยอดรวม '+money(grand),{bold:1,align:1,format:2}));
+  L.push(DBL);
+  L.push(BLANK);
+  if(promptPayNumber){
+    try{
+      L.push(T('สแกนจ่ายผ่าน PromptPay',{bold:1,align:1}));
+      L.push({type:3,value:generatePromptPayPayload(promptPayNumber,grand),size:btQrSize(),align:1});
+      L.push(T('ยอดชำระ '+money(grand),{bold:1,align:1}));
+      L.push(BLANK);
+    }catch(e){}
+  }
+  L.push(T(SHOP.receiptThanks,{bold:1,align:1}));
+  (SHOP.receiptLines||[]).forEach(t=>L.push(T(t,{align:1})));
+  L.push(BLANK);L.push(BLANK);L.push(BLANK);
+  return L;
+}
+
+// ---- ใบเสร็จแบบรูป (ทดลอง): วาดเป็นภาพ 384 จุด ราคาชิดขวา แล้วส่งให้แอปพิมพ์เป็นภาพเดียว ----
+async function buildImageLines(){
+  const orders = targetOrders();
+  if(!orders.length) return null;
+  const W=384, PAD=8, F='"Noto Sans Thai","Sarabun",sans-serif';
+  try{ await Promise.all([document.fonts.load('400 25px "Noto Sans Thai"'),document.fonts.load('600 25px "Noto Sans Thai"')]); }catch(e){}
+  const money = n=>'฿'+Number(n).toLocaleString('en-US');
+  const big=document.createElement('canvas'); big.width=W; big.height=6000;
+  const c=big.getContext('2d'); c.fillStyle='#fff'; c.fillRect(0,0,W,big.height); c.fillStyle='#000'; c.textBaseline='top';
+  let y=8;
+  const font=(sz,b)=>{ c.font=(b?'600 ':'400 ')+sz+'px '+F; };
+  const center=(t,sz,b)=>{ font(sz,b); c.textAlign='left'; const w=c.measureText(t).width; c.fillText(t,Math.max(PAD,(W-w)/2),y); y+=Math.round(sz*1.45); };
+  const row=(l,r,sz,b)=>{
+    font(sz,b); const rw=r?c.measureText(r).width:0; const max=W-PAD*2-rw-(r?10:0);
+    // ตัดบรรทัดชื่อยาว (ภาษาไทยไม่มีเว้นวรรค ตัดตามตัวอักษร)
+    const parts=[]; let cur='';
+    for(const ch of Array.from(l)){ if(c.measureText(cur+ch).width>max && cur){ parts.push(cur); cur=ch; } else cur+=ch; }
+    parts.push(cur);
+    parts.forEach((p,i)=>{
+      c.textAlign='left'; c.fillText(p,PAD,y);
+      if(i===0 && r){ c.fillText(r,W-PAD-rw,y); }
+      y+=Math.round(sz*1.45);
+    });
+  };
+  const line=(dbl)=>{ y+=4; c.fillRect(PAD,y,W-PAD*2,dbl?3:1); if(dbl){ c.fillRect(PAD,y+6,W-PAD*2,1); y+=4; } y+=10; };
+  // โลโก้
+  try{
+    const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src='logo-print.png'; });
+    const lw=190, lh=Math.round(img.height*lw/img.width); c.drawImage(img,(W-lw)/2,y,lw,lh); y+=lh+8;
+  }catch(e){ center(SHOP.name,34,true); }
+  center(selectedTakeaway ? 'สั่งกลับบ้าน' : 'โต๊ะ '+selectedTable,38,true);
+  if(selectedTakeaway) center((allOrders[selectedTakeaway]||{}).customerName||'-',25,false);
+  center(new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}),22,false);
+  line(false);
+  let grand=0,disc=0,sub=0;
+  orders.forEach((o,i)=>{
+    const total=Number(o.total)||0, d=Number(o.discount)||0; grand+=total; disc+=d; sub+=total+d;
+    const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'';
+    if(i>0) y+=8;
+    row((selectedTakeaway?'ออเดอร์กลับบ้าน':'รอบที่ '+(i+1))+' · '+time,'',23,true);
+    const grp=new Map();
+    (Array.isArray(o.items)?o.items:[]).forEach(it=>{ const k=it.name+'\u0000'+it.price; const g=grp.get(k)||{name:it.name,price:Number(it.price)||0,n:0}; g.n++; grp.set(k,g); });
+    grp.forEach(g=>row(g.n>1?g.name+' ×'+g.n:g.name, money(g.price*g.n), 25,false));
+  });
+  line(false);
+  if(disc>0){
+    row('รวมก่อนลด',money(sub),25,false);
+    [...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))].forEach(n=>row('โปร: '+n,'',20,false));
+    row('ส่วนลดรวม','−'+money(disc),25,false);
+  }
+  line(true);
+  row('ยอดรวม',money(grand),36,true);
+  line(true);
+  y+=6;
+  if(promptPayNumber && window.QRCode){
+    try{
+      center('สแกนจ่ายผ่าน PromptPay',25,true);
+      const box=document.createElement('div'); box.style.cssText='position:absolute;left:-9999px;top:0;';
+      document.body.appendChild(box);
+      new QRCode(box,{text:generatePromptPayPayload(promptPayNumber,grand),width:320,height:320,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
+      await new Promise(r=>setTimeout(r,60));
+      const src=box.querySelector('canvas')||box.querySelector('img');
+      const qs=320; c.imageSmoothingEnabled=false; c.drawImage(src,(W-qs)/2,y,qs,qs); y+=qs+6;
+      document.body.removeChild(box);
+      center('ยอดชำระ '+money(grand),27,true);
+    }catch(e){}
+  }
+  y+=6;
+  center(SHOP.receiptThanks,25,true);
+  (SHOP.receiptLines||[]).forEach(t=>center(t,22,false));
+  y+=10;
+  // ตัดความสูงและแปลงเป็นขาว-ดำล้วน
+  const out=document.createElement('canvas'); out.width=W; out.height=y;
+  const o=out.getContext('2d'); o.drawImage(big,0,0,W,y,0,0,W,y);
+  const im=o.getImageData(0,0,W,y), px=im.data;
+  for(let i=0;i<px.length;i+=4){ const v=(px[i]*0.3+px[i+1]*0.59+px[i+2]*0.11)<170?0:255; px[i]=px[i+1]=px[i+2]=v; px[i+3]=255; }
+  o.putImageData(im,0,0);
+  const url=out.toDataURL('image/png');
+  const T=t=>({type:0,content:t,bold:0,align:0,format:0});
+  return [{type:1,path:url,align:0},T(' '),T(' '),T(' ')];
+}
+
+
+// ---- Android: ส่งใบเสร็จแบบภาพให้แอป RawBT (ESC/POS raster) ผ่าน intent ----
+async function imageToEscpos(url){
+  const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=url; });
+  const W=img.width, H=img.height, c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,W,H); x.drawImage(img,0,0);
+  const px=x.getImageData(0,0,W,H).data, bpr=Math.ceil(W/8), out=[0x1b,0x40];
+  for(let y0=0;y0<H;y0+=200){
+    const h=Math.min(200,H-y0);
+    out.push(0x1d,0x76,0x30,0,bpr&255,bpr>>8,h&255,h>>8);
+    for(let y=y0;y<y0+h;y++) for(let bx=0;bx<bpr;bx++){
+      let b=0; for(let k=0;k<8;k++){ const xx=bx*8+k; if(xx<W && px[(y*W+xx)*4]<128) b|=0x80>>k; }
+      out.push(b);
+    }
+  }
+  out.push(0x1b,0x64,4, 0x1d,0x56,0x42,0x00);
+  return out;
+}
+function bytesToB64(arr){ let s=''; for(let i=0;i<arr.length;i+=8192) s+=String.fromCharCode.apply(null,arr.slice(i,i+8192)); return btoa(s); }
+window.rawbtPrint = async function(){
+  const note=document.getElementById('btNote');
+  try{
+    if(note) note.textContent='กำลังเตรียมใบเสร็จ…';
+    const lines=await buildImageLines();
+    if(!lines){ if(note) note.textContent='ไม่พบออเดอร์ที่จะพิมพ์'; return; }
+    const b64=bytesToB64(await imageToEscpos(lines[0].path));
+    const link='intent:base64,'+b64+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
+    if(note){ note.innerHTML='เปิดแอป RawBT… ถ้าไม่เปิดเอง <a id="rawbtLink">แตะที่นี่</a>'; document.getElementById('rawbtLink').href=link; }
+    window.location.href=link;
+  }catch(e){ if(note) note.textContent='ส่งไป RawBT ไม่สำเร็จ: '+e.message; }
+};
+
+window.btPrint = async function(mode){
+  mode = 'img';
+  const note=document.getElementById('btNote'), btn=document.getElementById('btBtn');
+  const qs=document.getElementById('btQrSel'); if(qs) setBtQr(qs.value);
+  let lines=null;
+  try{ lines = mode==='img' ? await buildImageLines() : buildReceiptLines(); }catch(e){ if(note) note.textContent='สร้างใบเสร็จไม่สำเร็จ: '+e.message; return; }
+  if(!lines){ if(note) note.textContent='ไม่พบออเดอร์ที่จะพิมพ์'; return; }
+  if(btn) btn.disabled=true;
+  if(note) note.textContent='กำลังเตรียมใบเสร็จ…';
+  try{
+    // เก็บกวาดใบเสร็จชั่วคราวที่ค้างเกิน 10 นาที
+    try{
+      const old = await get(ref(db,'receipts'));
+      if(old.exists()){
+        const cut = Date.now()-10*60*1000;
+        const del = {};
+        Object.keys(old.val()).forEach(k=>{ const t=parseInt(k.split('-')[0],36); if(!(t>cut)) del['receipts/'+k]=null; });
+        if(Object.keys(del).length) await update(ref(db),del);
+      }
+    }catch(e){}
+    const rnd = Array.from(crypto.getRandomValues(new Uint8Array(12))).map(b=>b.toString(36).padStart(2,'0')).join('');
+    const id = Date.now().toString(36)+'-'+rnd;
+    const data = {};
+    lines.forEach((l,i)=>{ data[String(i).padStart(3,'0')]=l; });
+    await set(ref(db,'receipts/'+id), data);
+    const url = firebaseConfig.databaseURL+'/receipts/'+id+'.json';
+    const link = 'bprint://'+url;
+    if(note) note.innerHTML='เปิดแอป Bluetooth Print… ถ้าไม่เปิดเอง <a href="'+link+'">แตะที่นี่</a>';
+    window.location.href = link;
+    setTimeout(()=>{ remove(ref(db,'receipts/'+id)).catch(()=>{}); }, 5*60*1000);
+  }catch(e){
+    if(note) note.textContent='ส่งใบเสร็จไม่สำเร็จ — ตรวจสอบว่าเพิ่มกฎ Firebase "receipts" แล้ว';
+  }
+  if(btn) setTimeout(()=>{ btn.disabled=false; },2500);
+};
+
+window.showSelector = function(){
+  selectedTable=null; selectedTakeaway=null;
+  document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
+  document.getElementById('openBtn').disabled=true;
+  document.getElementById('selWrap').style.display='block';
+  document.getElementById('billWrap').style.display='none';
+  document.getElementById('backBtn').style.display='none';
+};
+
+function applyPS(){ let v=2.4; try{ v=parseFloat(localStorage.getItem((SHOP.key+'.ps3')))||2.4; }catch(e){} document.documentElement.style.setProperty('--ps',v); document.querySelectorAll('.ps-row button').forEach(b=>b.classList.toggle('on',Math.abs(parseFloat(b.dataset.ps)-v)<.01)); }
+window.setPS=function(v){ try{ localStorage.setItem((SHOP.key+'.ps3'),String(v)); }catch(e){} applyPS(); };
+applyPS();
+</script>
+</body>
+</html>
