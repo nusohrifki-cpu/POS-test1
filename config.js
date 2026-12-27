@@ -4,11 +4,11 @@
    ============================================================ */
 window.SHOP = {
   // ชื่อร้าน — แสดงบนหัวเว็บ ชื่อแท็บ และใบเสร็จ
-  name: 'บังชุก',
+  name: 'ชื่อร้านของคุณ',
 
   // รหัสสั้น ๆ ภาษาอังกฤษพิมพ์เล็ก/ตัวเลขเท่านั้น (เช่น mycafe)
   // ใช้แยกค่าที่จำในเครื่อง ถ้ามีหลายร้านอยู่ใต้ github.io ของบัญชีเดียวกัน ต้องตั้งไม่ซ้ำกัน
-  key: '123456',
+  key: 'mycafe',
 
   // อีเมลบัญชีพนักงานใน Firebase Authentication (ต้องตรงกับที่สร้างไว้ และตรงกับกฎใน firebase-rules.json)
   // ค่าเริ่มต้นใช้ได้เลยถ้าไม่ได้เปลี่ยนกฎ
@@ -31,14 +31,13 @@ window.SHOP = {
   // ค่าเชื่อมต่อ Firebase — คัดลอกจาก Firebase Console > Project settings > Your apps > Web app
   // (ดูขั้นตอนใน README-TH.md ข้อ 2)
   firebase: {
-  apiKey: "AIzaSyDSCtS8dbfKX2EB_1N0RuilzXOm3nS18fM",
-  authDomain: "pos-test-11.firebaseapp.com",
-  databaseURL: "https://pos-test-11-default-rtdb.asia-southeast1.firebasedatabase.app",
-  projectId: "pos-test-11",
-  storageBucket: "pos-test-11.firebasestorage.app",
-  messagingSenderId: "971156329398",
-  appId: "1:971156329398:web:9976461f52cf4741f5a717",
-  measurementId: "G-FSGH9YFV3M"
+    apiKey: "PASTE_API_KEY",
+    authDomain: "PASTE_PROJECT_ID.firebaseapp.com",
+    databaseURL: "https://PASTE_PROJECT_ID-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "PASTE_PROJECT_ID",
+    storageBucket: "PASTE_PROJECT_ID.firebasestorage.app",
+    messagingSenderId: "PASTE",
+    appId: "PASTE"
   }
 };
 
