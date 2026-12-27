@@ -365,7 +365,7 @@ select.form-input{cursor:pointer;}
   <div id="moveSection" class="section-title sec-title" style="margin-bottom:14px;">🔄 ย้ายโต๊ะ</div>
   <div class="sec-body">
   <div style="background:var(--white);border:1.5px solid var(--border);border-radius:14px;padding:18px;margin-bottom:24px;">
-    <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">ย้ายออเดอร์ทั้งหมดของโต๊ะหนึ่งไปยังอีกโต๊ะ (เฉพาะที่ยังไม่ชำระ)</div>
+    <div style="font-size:.8rem;color:var(--muted);margin-bottom:14px;">ย้ายออเดอร์ทั้งหมดของโต๊ะหนึ่งไปยังอีกโต๊ะ (เฉพาะที่ยังไม่ชำระ) · ปลายทางเลือกได้เฉพาะโต๊ะที่ว่าง</div>
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <div style="flex:1;min-width:100px;">
         <div class="form-label" style="margin-bottom:5px;">จากโต๊ะ</div>
@@ -1130,7 +1130,7 @@ function tablesWithUnpaid(){
 }
 function fillMoveSelects(){
   const fromList = [...new Set([...tables, ...tablesWithUnpaid()])].sort((a,b)=>a-b);
-  [['moveFrom',fromList],['moveTo',tables]].forEach(([id,list])=>{
+  [['moveFrom',fromList],['moveTo',tables.filter(n=>unpaidCount(n)===0)]].forEach(([id,list])=>{
     const sel = document.getElementById(id);
     const sig = list.join(',');
     if(sel.dataset.sig===sig) return;              // รายชื่อไม่เปลี่ยน ไม่ต้องสร้างใหม่ (กันเมนูที่กำลังเปิดอยู่ปิดเอง)
@@ -1376,6 +1376,7 @@ window.moveTable = async function(){
   const to = document.getElementById('moveTo').value;
   if(!from||!to){ alert('กรุณาเลือกโต๊ะต้นทางและปลายทางครับ'); return; }
   if(from===to){ alert('โต๊ะต้นทางและปลายทางเป็นโต๊ะเดียวกันครับ'); return; }
+  if(unpaidCount(to)>0){ alert(`โต๊ะ ${to} ยังมีออเดอร์ค้างอยู่ ย้ายได้เฉพาะโต๊ะที่ว่างครับ`); fillMoveSelects(); return; }
 
   const toMove = Object.entries(allOrders)
     .filter(([,o])=>String(o.table)===String(from) && o.status!=='ชำระแล้ว');
