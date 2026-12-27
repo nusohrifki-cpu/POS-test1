@@ -10,7 +10,7 @@ import {
   getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut
 } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
 
-export const STAFF_EMAIL = SHOP.staffEmail;
+export const STAFF_EMAIL = 'staff@baan-cafe.app';
 
 // ---------- รายชื่อโต๊ะ (เก็บที่ settings/tables) ----------
 export const DEFAULT_TABLES = [1,2,3,4,5,6,7,8];
@@ -35,7 +35,6 @@ const PAGES = [
   {href:'kitchen.html', icon:'🍳', label:'หน้าครัว'},
   {href:'bill.html',    icon:'🧾', label:'เช็คบิล'},
   {href:'report.html',  icon:'📊', label:'รายงานยอดขาย'},
-  {href:'account.html', icon:'💰', label:'บัญชีร้าน'},
   {href:'index.html',   icon:'📱', label:'หน้าลูกค้า', blank:true}
 ];
 
@@ -84,7 +83,7 @@ function injectUI(){
   overlay.id = 'sa-overlay';
   overlay.innerHTML = `
     <form id="sa-box" autocomplete="on">
-      <img class="sa-logo" src="logo-full-cream.png" alt="${String(SHOP.name).replace(/"/g,'&quot;')}">
+      <img class="sa-logo" src="logo-full-cream.png" alt="แลชา LAE CHA">
       <h1>เข้าสู่ระบบพนักงาน</h1>
       <p>หน้านี้สำหรับพนักงานเท่านั้น</p>
       <input id="sa-user" type="text" name="username" autocomplete="username" tabindex="-1" aria-hidden="true">
