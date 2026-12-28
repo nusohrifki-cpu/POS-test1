@@ -4,6 +4,7 @@
 // - จำออเดอร์ที่พิมพ์แล้วไว้ในเครื่อง: รีเฟรชหน้าไม่พิมพ์ซ้ำ และออเดอร์ที่เข้าตอนหน้าปิดอยู่ (ของวันนี้) จะพิมพ์ตามให้
 // - 'pc'    = window.print() — จะไม่มีหน้าต่างถามเมื่อเปิด Chrome ด้วย --kiosk-printing (ใช้ไฟล์ kitchen-autoprint.bat)
 //   'rawbt' = แอป RawBT บน Android
+//   'ios'   = แอป Bluetooth Print บน iPhone/iPad — iOS ไม่ยอมให้เว็บสั่งพิมพ์เอง จึงเตรียมใบไว้ให้แตะครั้งเดียว
 import { parseItemName, wrapText as wrap } from './i18n.js?v=1';
 
 const K = window.SHOP.key + '.kprint';
@@ -11,7 +12,8 @@ export const COPIES = Math.max(1, Math.min(5, parseInt(window.SHOP.kitchenCopies
 const read = (k, d) => { try{ const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; }catch(e){ return d; } };
 const write = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
 
-const cfg = Object.assign({on:false, mode:/Android/i.test(navigator.userAgent) ? 'rawbt' : 'pc', paper:58}, read(K, {}));
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const cfg = Object.assign({on:false, mode:isIOS ? 'ios' : /Android/i.test(navigator.userAgent) ? 'rawbt' : 'pc', paper:58}, read(K, {}));
 let doneIds = new Set(read(K+'.done', []));
 let orders = null, baseline = false, busy = false, again = false, ui = null, menuNames = [];
 
@@ -108,7 +110,55 @@ async function printRawbt(o, copies){
   window.location.href = 'intent:base64,' + btoa(s) + '#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
   if(!await opened) throw new Error('แอป RawBT ไม่เปิดเอง');
 }
-const send = (o, copies) => cfg.mode === 'rawbt' ? printRawbt(o, copies) : printPc(o, copies);
+// iPhone/iPad: ฝากใบไว้ที่ receipts/ แล้วเปิดแอป Bluetooth Print ด้วยลิงก์ bprint:// (วิธีเดียวกับใบเสร็จในหน้าเช็คบิล)
+let store = null;                                                // {save(id,data), remove(id), url(id)} จากหน้าครัว
+async function uploadIos(list, copies){
+  const lines = [], gap = {type:0, content:' ', bold:0, align:0, format:0};
+  for(const o of list){
+    const cv = await drawTicket(o, cfg.paper, 1), c = cv.getContext('2d'), im = c.getImageData(0, 0, cv.width, cv.height), px = im.data;
+    for(let i=0; i<px.length; i+=4){ px[i] = px[i+1] = px[i+2] = px[i] < 150 ? 0 : 255; }
+    c.putImageData(im, 0, 0);
+    const path = cv.toDataURL('image/png');
+    for(let n=0; n<copies; n++) lines.push({type:1, path, align:0}, gap, gap, gap);
+  }
+  // เวลาในรหัสใช้ลบใบเก่า (หน้าเช็คบิลลบใบที่เกิน 10 นาที) ใบครัวอาจรอแตะนานกว่านั้น จึงบวกเวลาไว้ 2 ชั่วโมง
+  const id = (Date.now() + 72e5).toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(36).padStart(2,'0')).join('');
+  await store.save(id, Object.fromEntries(lines.map((l,i) => [String(i).padStart(3,'0'), l])));
+  return {id, href:'bprint://' + store.url(id), ids:list.map(o => o.id)};
+}
+async function printIos(o, copies){
+  const j = await uploadIos([o], copies);
+  setTimeout(() => store.remove(j.id), 5*60*1000);
+  window.location.href = j.href;
+}
+// เตรียมใบที่ค้างทั้งหมดไว้ล่วงหน้า ปุ่มจึงเปิดแอปได้ทันทีที่แตะ (iOS บล็อกถ้ารอโหลดหลังแตะ)
+const BATCH = 5;
+let job = null;
+async function prepareIos(){
+  markDone([]);
+  const list = waiting().slice(0, BATCH), sig = list.map(o => o.id).join() + cfg.paper;
+  if(job && job.sig === sig) return;
+  const old = job; job = null; paintUi();
+  if(old && !old.used) store.remove(old.id);
+  if(!list.length) return;
+  status('กำลังเตรียมใบออเดอร์…');
+  job = Object.assign(await uploadIos(list, COPIES), {sig, text:list.map(who).join(', ')});
+  status('');
+}
+// แตะแล้วแอปเปิดจริง (หน้าเว็บถูกซ่อน) จึงถือว่าพิมพ์แล้ว ถ้าแอปไม่เปิด ปุ่มยังอยู่ให้แตะใหม่
+function tapIos(){
+  const j = job; if(!j) return;
+  const hid = () => {
+    if(document.visibilityState !== 'hidden') return;
+    stop(); j.used = true; markDone(j.ids);
+    setTimeout(() => store.remove(j.id), 5*60*1000);
+    status('ส่งพิมพ์ ' + j.text + ' แล้ว อย่างละ ' + COPIES + ' ใบ'); drain();
+  };
+  const stop = () => { document.removeEventListener('visibilitychange', hid); clearTimeout(tm); };
+  const tm = setTimeout(() => { stop(); if(!j.used) status('ถ้าแอปไม่เปิด ตรวจว่าติดตั้ง Bluetooth Print แล้ว', true); }, 20000);
+  document.addEventListener('visibilitychange', hid);
+}
+const send = (o, copies) => cfg.mode === 'ios' ? printIos(o, copies) : cfg.mode === 'rawbt' ? printRawbt(o, copies) : printPc(o, copies);
 
 // ---------- คิวพิมพ์ ----------
 async function drain(){
@@ -116,6 +166,7 @@ async function drain(){
   if(busy){ again = true; return; }
   busy = true;
   const work = async () => {
+    if(cfg.mode === 'ios') return prepareIos();
     markDone([]);                                                // อ่านรายการที่แท็บอื่นพิมพ์ไปแล้ว
     let o;
     while(cfg.on && (o = waiting()[0])){
@@ -147,25 +198,32 @@ export async function reprint(o){
 function status(msg, bad){ if(ui){ ui.st.textContent = msg; ui.st.style.color = bad ? '#b45309' : '#166534'; } }
 function paintUi(){
   if(!ui) return;
-  ui.on.textContent = cfg.on ? `🖨️ พิมพ์อัตโนมัติ: เปิด (${COPIES} ใบ)` : '🖨️ พิมพ์อัตโนมัติ: ปิด';
+  const label = cfg.mode === 'ios' ? 'แตะเพื่อพิมพ์เมื่อมีออเดอร์' : 'พิมพ์อัตโนมัติ';
+  ui.on.textContent = cfg.on ? `🖨️ ${label}: เปิด (${COPIES} ใบ)` : `🖨️ ${label}: ปิด`;
   ui.on.setAttribute('aria-pressed', cfg.on);
   ui.on.style.background = cfg.on ? '#16a34a' : '#fff'; ui.on.style.color = cfg.on ? '#fff' : '#111';
   ui.mode.value = cfg.mode; ui.paper.value = String(cfg.paper);
-  const n = cfg.on && !busy ? waiting().length : 0;
+  const ios = cfg.on && cfg.mode === 'ios' && job;
+  ui.tap.style.display = ios ? 'block' : 'none';
+  if(ios){ ui.tap.href = job.href; ui.tap.textContent = `🖨️ แตะเพื่อพิมพ์ ${job.text} (${COPIES} ใบ)`; }
+  const n = cfg.on && !busy && cfg.mode !== 'ios' ? waiting().length : 0;
   ui.retry.style.display = n ? '' : 'none'; ui.retry.textContent = `พิมพ์ที่ค้าง ${n} ออเดอร์`;
 }
-export function mountPrintBar(){
+export function mountPrintBar(receiptStore){
+  store = receiptStore;
   const bar = document.createElement('div'); bar.className = 'kp-bar';
   bar.innerHTML = `<style>.kp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 0;font:500 .76rem 'Noto Sans Thai',sans-serif;}
     .kp-bar button,.kp-bar select{border:1.5px solid #111;background:#fff;color:#111;border-radius:99px;padding:6px 14px;font:600 .76rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
+    .kp-tap{position:fixed;left:12px;right:12px;bottom:56px;z-index:9400;background:#ea580c;color:#fff;text-align:center;text-decoration:none;border-radius:16px;padding:20px 16px;font:700 1.15rem 'Noto Sans Thai',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);}
     .kp-bar .kp-retry{background:#ea580c;border-color:#ea580c;color:#fff;}</style>
     <button type="button" class="kp-on"></button>
-    <select class="kp-mode" aria-label="วิธีพิมพ์"><option value="pc">💻 คอมพิวเตอร์</option><option value="rawbt">🤖 Android (RawBT)</option></select>
+    <select class="kp-mode" aria-label="วิธีพิมพ์"><option value="ios">📱 iPhone/iPad</option><option value="pc">💻 คอมพิวเตอร์</option><option value="rawbt">🤖 Android (RawBT)</option></select>
     <select class="kp-paper" aria-label="ขนาดกระดาษ"><option value="58">กระดาษ 58 มม.</option><option value="80">กระดาษ 80 มม.</option></select>
     <button type="button" class="kp-test">พิมพ์ทดสอบ</button>
     <button type="button" class="kp-retry" style="display:none"></button><span class="kp-st" role="status"></span>`;
   const q = s => bar.querySelector(s);
-  ui = {on:q('.kp-on'), mode:q('.kp-mode'), paper:q('.kp-paper'), retry:q('.kp-retry'), st:q('.kp-st')};
+  ui = {on:q('.kp-on'), mode:q('.kp-mode'), paper:q('.kp-paper'), retry:q('.kp-retry'), tap:document.createElement('a'), st:q('.kp-st')};
+  ui.tap.className = 'kp-tap'; ui.tap.onclick = tapIos; document.body.appendChild(ui.tap);
   const save = () => { write(K, cfg); paintUi(); };
   ui.on.onclick = () => {
     cfg.on = !cfg.on;
@@ -175,8 +233,8 @@ export function mountPrintBar(){
     } else status('');
     save();
   };
-  ui.mode.onchange = () => { cfg.mode = ui.mode.value; save(); };
-  ui.paper.onchange = () => { cfg.paper = Number(ui.paper.value); save(); };
+  ui.mode.onchange = () => { cfg.mode = ui.mode.value; save(); drain(); };
+  ui.paper.onchange = () => { cfg.paper = Number(ui.paper.value); save(); drain(); };
   ui.retry.onclick = () => drain();
   q('.kp-test').onclick = () => reprint({table:'0', createdAt:Date.now(), items:[{name:'ทดสอบเครื่องพิมพ์ (ไข่ดาว +10) [ไม่เผ็ด] x2'}]});
   document.querySelector('.stats').before(bar);
