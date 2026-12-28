@@ -253,6 +253,13 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 .call-btn:disabled{background:#e8e6dc;color:#5f5a4e;border-color:#c9c5b6;box-shadow:none;}
 .opt-chip.out{opacity:.45;text-decoration:line-through;cursor:not-allowed;}
+.pick-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:.86rem;}
+.pick-row:last-child{border-bottom:0;}
+.pick-row .pl{flex:1;min-width:0;}
+.pick-row.on .pl{font-weight:600;color:var(--brand);}
+.pick-row.out{opacity:.45;}
+.pick-row.out .pl{text-decoration:line-through;}
+.pick-row .qty-btn:disabled{opacity:.3;cursor:not-allowed;}
 </style>
 </head>
 <body>
@@ -380,7 +387,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { promoState, bestPromo, nearestHint, describePromo, promoLabel, isManual } from './promo.js?v=5';
-import { LANGS, isLang, localeOf, t, statusText, pickText, groupText, translateItemName, includesOf, linked } from './i18n.js?v=3';
+import { LANGS, isLang, localeOf, t, statusText, pickText, groupText, translateItemName, includesOf, linked, pickCount } from './i18n.js?v=4';
 
 const firebaseConfig = SHOP.firebase;
 const app = initializeApp(firebaseConfig);
@@ -702,10 +709,15 @@ function renderMenu(){
   wrap.innerHTML = html || `<div class="state"><div class="ico">🍽️</div><div>${T('noMenu')}</div></div>`;
 }
 
-// กลุ่มที่ตั้ง "ต้องเลือก" แต่ลูกค้ายังไม่ได้เลือก
+// สิ่งที่เลือกในกลุ่ม: sel = {คีย์ตัวเลือก: จำนวน} → [{c, n}] ตามลำดับในเมนู (ตัดตัวที่หมดออก)
+const chosen = (g,sel) => Object.entries((g&&g.choices)||{}).filter(([ck])=>sel && sel[ck]>0).map(([ck,c])=>({c:linked(c,menuData), n:sel[ck]})).filter(x=>!x.c.out);
+const pickedN = (g,sel) => chosen(g,sel).reduce((s,x)=>s+x.n,0);
+const choiceExtra = (g,sel) => chosen(g,sel).reduce((s,x)=>s+(x.c.extra||0)*x.n,0);
+const choiceText = (x,label) => label + (x.n>1?` x${x.n}`:'') + (x.c.extra?` +${x.c.extra*x.n}`:'');
+// กลุ่มที่ตั้ง "ต้องเลือก" แต่ลูกค้ายังเลือกไม่ครบ
 let showMissing = false;
 const missingGroups = () => Object.entries((pendingItem && pendingItem.options)||{})
-  .filter(([k,g])=>g.required && g.choices && Object.keys(g.choices).length && (!pendingSelections[k] || linked(g.choices[pendingSelections[k]],menuData).out)).map(([k])=>k);
+  .filter(([k,g])=>{ if(!g.choices || !Object.keys(g.choices).length) return false; const n=pickedN(g,pendingSelections[k]), max=pickCount(g); return g.required ? n!==max : n>max; }).map(([k])=>k);
 window.openOptions = function(itemId){
   const item = menuData[itemId];
   if(!item) return;
@@ -731,10 +743,7 @@ function renderOptionsModal(keepNote){
   let extra = 0;
   if(item.options){
     Object.entries(item.options).forEach(([gKey,g])=>{
-      const sel = pendingSelections[gKey];
-      if(sel && g.choices && g.choices[sel] && g.choices[sel].extra){
-        extra += g.choices[sel].extra;
-      }
+      extra += choiceExtra(g, pendingSelections[gKey]);
     });
   }
   const unitPrice = item.price + extra;
@@ -747,17 +756,28 @@ function renderOptionsModal(keepNote){
   let optsHtml = '';
   if(item.options){
     Object.entries(item.options).forEach(([gKey,g])=>{
-      const sel = pendingSelections[gKey];
+      const sel = pendingSelections[gKey] || {};
       const must = g.required && g.choices;
+      const max = pickCount(g), got = pickedN(g,sel);
       optsHtml += `<div class="opt-group${showMissing && missingGroups().includes(gKey)?' miss':''}" data-g="${esc(gKey)}">
-        <div class="opt-title">${esc(groupText(g,lang))}<span class="opt-hint${must?' must':''}">${T(must?'mustPick':'optional')}</span></div>
-        <div class="opt-chips">`;
+        <div class="opt-title">${esc(groupText(g,lang))}<span class="opt-hint${must?' must':''}">${max>1 ? T(must?'pickN':'pickUpTo',{n:max,a:got}) : T(must?'mustPick':'optional')}</span></div>
+        <div class="${max>1?'pick-list':'opt-chips'}">`;
       if(g.choices){
         Object.entries(g.choices).forEach(([cKey,c])=>{
           const x = linked(c, menuData);
           const label = pickText(x, 'label', lang);
           const extra = x.extra || 0;
-          optsHtml += `<div class="opt-chip${sel===cKey?' sel':''}${x.out?' out':''}" ${x.out?'aria-disabled="true"':`onclick="selectOpt('${gKey}','${cKey}')"`}>
+          if(max>1){
+            const n = x.out ? 0 : sel[cKey]||0;
+            optsHtml += `<div class="pick-row${n?' on':''}${x.out?' out':''}">
+              <span class="pl">${esc(label)}${x.out?` · ${T('soldOut')}`:''}${extra?`<span class="opt-extra">+${extra}</span>`:''}</span>
+              <button class="qty-btn" aria-label="− ${esc(label)}" ${n?'':'disabled'} onclick="changePick('${gKey}','${cKey}',-1)">−</button>
+              <span class="qty-n">${n}</span>
+              <button class="qty-btn" aria-label="+ ${esc(label)}" ${x.out||got>=max?'disabled':''} onclick="changePick('${gKey}','${cKey}',1)">+</button>
+            </div>`;
+            return;
+          }
+          optsHtml += `<div class="opt-chip${sel[cKey]?' sel':''}${x.out?' out':''}" ${x.out?'aria-disabled="true"':`onclick="selectOpt('${gKey}','${cKey}')"`}>
             ${esc(label)}${x.out?` · ${T('soldOut')}`:''}${extra?`<span class="opt-extra">+${extra}</span>`:''}
           </div>`;
         });
@@ -797,8 +817,18 @@ window.changePendingQty = function(d){
 };
 
 window.selectOpt = function(gKey, cKey){
-  if(pendingSelections[gKey]===cKey) delete pendingSelections[gKey];   // แตะซ้ำ = ยกเลิก
-  else pendingSelections[gKey] = cKey;
+  if((pendingSelections[gKey]||{})[cKey]) delete pendingSelections[gKey];   // แตะซ้ำ = ยกเลิก
+  else pendingSelections[gKey] = {[cKey]:1};
+  renderOptionsModal(true);
+};
+// กลุ่มที่เลือกได้หลายอย่าง เช่น เลือก 2 จาก 5 (เลือกอย่างเดิมซ้ำได้)
+window.changePick = function(gKey, cKey, d){
+  const g = pendingItem && pendingItem.options[gKey]; if(!g) return;
+  const sel = {...(pendingSelections[gKey]||{})};
+  Object.keys(sel).forEach(k=>{ if(linked(g.choices[k],menuData).out) delete sel[k]; });
+  if(d>0 && pickedN(g,sel)>=pickCount(g)) return;
+  sel[cKey] = Math.max(0,(sel[cKey]||0)+d); if(!sel[cKey]) delete sel[cKey];
+  pendingSelections[gKey] = sel;
   renderOptionsModal(true);
 };
 
@@ -824,13 +854,8 @@ window.confirmAdd = function(){
   if(item.options){
     Object.entries(item.options).forEach(([gKey,g])=>{
       const sel = pendingSelections[gKey];
-      if(sel && g.choices){
-        const c = linked(g.choices[sel], menuData);
-        const label = c.label;
-        const ex = c.extra||0;
-        extra += ex;
-        optLabels.push(label+(ex?` +${ex}`:''));
-      }
+      extra += choiceExtra(g,sel);
+      chosen(g,sel).forEach(x=>optLabels.push(choiceText(x,x.c.label)));
     });
   }
   const lineTotal = item.price + extra;
@@ -877,10 +902,10 @@ window.openCart = function(){
 
 // ตัวเลือกที่ลูกค้าเลือก ตามภาษาที่แสดง (ตัวที่ส่งเข้าครัวคือ optLabels ภาษาไทย)
 function optLabelsShown(c){
-  return Object.entries(c.item.options||{}).map(([k,g])=>{
-    const ch = g.choices && g.choices[c.selectedOptions[k]]; if(!ch) return '';
-    return pickText(linked(ch,menuData),'label',lang) + (ch.extra?` +${ch.extra}`:'');
-  }).filter(Boolean);
+  return Object.entries(c.item.options||{}).flatMap(([k,g])=>{
+    const sel = c.selectedOptions[k]||{};
+    return Object.keys(g.choices||{}).filter(ck=>sel[ck]).map(ck=>{ const x={c:linked(g.choices[ck],menuData), n:sel[ck]}; return choiceText(x,pickText(x.c,'label',lang)); });
+  });
 }
 function renderCartItems(){
   const pr = pricing();

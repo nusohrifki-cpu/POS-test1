@@ -40,7 +40,7 @@ const TEXT = {
     promo:'โปรโมชั่น', promosUsable:'โปรโมชั่นที่ใช้ได้', tellStaff:'แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล',
     promosToday:'โปรโมชั่นวันนี้', nItems:'{n} รายการ', staffTag:'พนักงานกดให้ ไม่ลดในตะกร้า', morePromos:'และอีก {n} โปรโมชั่น',
     beforeDisc:'รวมก่อนลด', hint:'🎉 สั่งอีก ฿{g} รับส่วนลด ฿{d} จากโปร “{p}”',
-    soldOut:'หมด', baht:'บาท', noMenu:'ไม่มีเมนู', options:'ตัวเลือก', mustPick:'ต้องเลือก 1 อย่าง', pickFirst:'กรุณาเลือก: {g}', inSet:'ในชุดมี', optional:'ไม่บังคับ · แตะซ้ำเพื่อยกเลิก',
+    soldOut:'หมด', baht:'บาท', noMenu:'ไม่มีเมนู', options:'ตัวเลือก', mustPick:'ต้องเลือก 1 อย่าง', pickN:'เลือก {n} อย่าง (ซ้ำได้) · เลือกแล้ว {a}/{n}', pickUpTo:'ไม่บังคับ · เลือกได้ไม่เกิน {n} อย่าง (ซ้ำได้) · เลือกแล้ว {a}/{n}', pickFirst:'กรุณาเลือก: {g}', inSet:'ในชุดมี', optional:'ไม่บังคับ · แตะซ้ำเพื่อยกเลิก',
     qty:'จำนวน', note:'หมายเหตุ', notePh:'ระบุรายละเอียดเพิ่มเติม (ถ้ามี)', cancel:'ยกเลิก', addCart:'เพิ่มลงตะกร้า ฿{n}',
     needQr:'กรุณาสแกน QR Code ที่โต๊ะ (หรือ QR สั่งกลับบ้าน) ก่อนสั่งอาหารครับ',
     promoChanged:'โปรโมชั่นมีการเปลี่ยนแปลง ยอดสุทธิตอนนี้ ฿{n}\nกรุณาตรวจสอบแล้วกดสั่งอาหารอีกครั้งครับ', orderFail:'เกิดข้อผิดพลาด กรุณาลองใหม่ครับ',
@@ -74,7 +74,7 @@ const TEXT = {
     promo:'Promotion', promosUsable:'Available promotions', tellStaff:'tell our staff when paying so they can check and apply the discount',
     promosToday:'Today’s promotions', nItems:'{n} available', staffTag:'Applied by staff, not in the cart', morePromos:'and {n} more promotion(s)',
     beforeDisc:'Subtotal', hint:'🎉 Spend ฿{g} more to get ฿{d} off with “{p}”',
-    soldOut:'Sold out', baht:'baht', noMenu:'No items', options:'Options', mustPick:'Required · choose 1', pickFirst:'Please choose: {g}', inSet:'Includes', optional:'Optional · tap again to remove',
+    soldOut:'Sold out', baht:'baht', noMenu:'No items', options:'Options', mustPick:'Required · choose 1', pickN:'Choose {n} (repeats OK) · {a}/{n} chosen', pickUpTo:'Optional · up to {n} (repeats OK) · {a}/{n} chosen', pickFirst:'Please choose: {g}', inSet:'Includes', optional:'Optional · tap again to remove',
     qty:'Quantity', note:'Note', notePh:'Any special request (optional)', cancel:'Cancel', addCart:'Add to cart ฿{n}',
     needQr:'Please scan the QR code on your table (or the takeaway QR) before ordering.',
     promoChanged:'A promotion has changed. Your net total is now ฿{n}.\nPlease check and place the order again.', orderFail:'Something went wrong. Please try again.',
@@ -107,7 +107,7 @@ const TEXT = {
     promo:'Promosi', promosUsable:'Promosi yang tersedia', tellStaff:'beritahu staf semasa membayar supaya diskaun boleh disemak dan diberikan',
     promosToday:'Promosi hari ini', nItems:'{n} promosi', staffTag:'Diberikan oleh staf, bukan dalam troli', morePromos:'dan {n} promosi lagi',
     beforeDisc:'Jumlah sebelum diskaun', hint:'🎉 Belanja ฿{g} lagi untuk diskaun ฿{d} dengan “{p}”',
-    soldOut:'Habis', baht:'baht', noMenu:'Tiada menu', options:'Pilihan', mustPick:'Wajib · pilih 1', pickFirst:'Sila pilih: {g}', inSet:'Termasuk', optional:'Tidak wajib · tekan lagi untuk batal',
+    soldOut:'Habis', baht:'baht', noMenu:'Tiada menu', options:'Pilihan', mustPick:'Wajib · pilih 1', pickN:'Pilih {n} (boleh sama) · {a}/{n} dipilih', pickUpTo:'Tidak wajib · maksimum {n} (boleh sama) · {a}/{n} dipilih', pickFirst:'Sila pilih: {g}', inSet:'Termasuk', optional:'Tidak wajib · tekan lagi untuk batal',
     qty:'Kuantiti', note:'Nota', notePh:'Permintaan khas (jika ada)', cancel:'Batal', addCart:'Tambah ke troli ฿{n}',
     needQr:'Sila imbas kod QR di meja (atau QR bungkus) sebelum memesan.',
     promoChanged:'Promosi telah berubah. Jumlah bersih sekarang ฿{n}.\nSila semak dan hantar pesanan sekali lagi.', orderFail:'Ralat berlaku. Sila cuba lagi.',
@@ -170,6 +170,8 @@ export function linked(c, menu){
   const m = menu && menu[o.ref];
   return m ? {...o, label:m.name, label_en:m.name_en, label_ms:m.name_ms, out:!!m.soldOut} : {...o, out:true};
 }
+// กลุ่มนี้ให้ลูกค้าเลือกกี่อย่าง (ไม่ได้ตั้ง = 1)
+export const pickCount = g => Math.min(20, Math.max(1, parseInt(g && g.pick) || 1));
 export const includesOf = item => Object.values((item && item.includes) || {}).filter(x => x && x.label);
 
 // ชื่อรายการในออเดอร์: "เมนู (ตัวเลือก, ตัวเลือก +10) [หมายเหตุ] x2" -> {base, opts, note, qty}
@@ -204,7 +206,7 @@ export function translateItemName(full, menu, lang){
   })));
   const opts = p.opts.split(', ').filter(Boolean).map(o => {
     if(labels.has(o) && labels.get(o) !== o) return labels.get(o);
-    const m = /^([\s\S]*?)( \+\d+)?$/.exec(o);
+    const m = /^([\s\S]*?)((?: x\d+)?(?: \+\d+)?)$/.exec(o);      // "ชามะนาว x2 +20"
     const main = list.find(x => x.name === m[1]);                 // ของในชุดที่มาจากเมนูหลัก
     const own = labels.get(m[1]);
     return ((own !== m[1] && own) || (main && pickText(main, 'name', lang)) || gloss(m[1], lang) || m[1]) + (m[2] || '');

@@ -616,7 +616,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js?v=2';
 import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=5';
 import { watchOrders } from './orders-live.js?v=1';
-import { gloss, includesOf, linked } from './i18n.js?v=3';
+import { gloss, includesOf, linked, pickCount } from './i18n.js?v=4';
 import { mountSoundButton, watchCalls, watchNewOrders } from './alerts.js?v=11';
 import { getDatabase, ref, onValue, set, update, remove, push, get, query, orderByChild, startAt, endAt, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -1461,7 +1461,7 @@ function renderMenuList(){
   const items = Object.entries(menuData);
   if(!items.length){ list.innerHTML='<div class="empty">ยังไม่มีเมนู กด "+ เพิ่มเมนู" ได้เลยครับ</div>'; return; }
   list.innerHTML = items.map(([id,item])=>{
-    const opts = item.options ? Object.values(item.options).map(g=>(/^opt\d+$/.test(g.label||'')?'':g.label||'')+(g.required?' (ต้องเลือก)':'')).filter(Boolean).join(', ') : '';
+    const opts = item.options ? Object.values(item.options).map(g=>(/^opt\d+$/.test(g.label||'')?'':g.label||'')+(pickCount(g)>1?` เลือก ${pickCount(g)}`:'')+(g.required?' (ต้องเลือก)':'')).filter(Boolean).join(', ') : '';
     const inc = includesOf(item).map(x=>linked(x,menuData).label).join(', ');
     const img = item.image
       ? `<img class="item-img" src="${esc(imgUrl(item.image))}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
@@ -1511,7 +1511,7 @@ window.openEdit = function(id){
   includes = includesOf(item).map(x=>x.ref ? {label:linked(x,menuData).label, ref:x.ref} : ({label:x.label, label_en:x.label_en||'', label_ms:x.label_ms||''})); renderInc();
   // load options
   optGroups = item.options ? Object.entries(item.options).map(([k,g])=>({
-    key:k, label:/^opt\d+$/.test(g.label||'')?'':(g.label||''), label_en:g.label_en||'', label_ms:g.label_ms||'', required:g.required||false,
+    key:k, label:/^opt\d+$/.test(g.label||'')?'':(g.label||''), label_en:g.label_en||'', label_ms:g.label_ms||'', required:g.required||false, pick:pickCount(g),
     choices: g.choices ? Object.entries(g.choices).map(([ck,c])=>({
       key:ck, ref:(c&&c.ref)||null, label:linked(c,menuData).label, extra:typeof c==='object'?c.extra||0:0,
       label_en:(c&&c.label_en)||'', label_ms:(c&&c.label_ms)||''
@@ -1581,6 +1581,9 @@ window.addInc = function(){                              // พิมพ์ห�
   renderInc();
 };
 window.deleteInc = function(i){ includes.splice(i,1); renderInc(); };
+window.setGroupPick = function(i,v){ if(optGroups[i]) optGroups[i].pick = pickCount({pick:v}); paintPickHint(i); };
+const pickHint = g => g.choices.length ? `อย่าง จาก ${g.choices.length} ตัวเลือก` : 'อย่าง (เพิ่มตัวเลือกด้านล่าง)';
+function paintPickHint(i){ const el=document.getElementById('pick-hint-'+i); if(el) el.textContent = pickHint(optGroups[i]); }
 window.setGroupReq = function(i,v){ if(optGroups[i]) optGroups[i].required = v; };
 
 window.setGroupLabel = function(i,v){ if(optGroups[i]) optGroups[i].label = v; };
@@ -1589,7 +1592,7 @@ window.setGroupTr = function(i,l,v){ if(optGroups[i]) optGroups[i]['label_'+l] =
 window.setChoiceTr = function(gi,ci,l,v){ const c = optGroups[gi] && optGroups[gi].choices[ci]; if(c) c['label_'+l] = v.trim(); };
 
 window.addOptGroup = function(){
-  optGroups.push({label:'',required:false,choices:[]});
+  optGroups.push({label:'',required:false,pick:1,choices:[]});
   renderOptGroups();
 };
 
@@ -1622,6 +1625,9 @@ function renderOptGroups(){
         <label style="display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:600;white-space:nowrap;margin:0 8px;cursor:pointer;"><input type="checkbox" ${g.required?'checked':''} onchange="setGroupReq(${gi},this.checked)"> ต้องเลือก</label>
         <button class="del-group" onclick="deleteOptGroup(${gi})">ลบ</button>
       </div>
+      <label style="display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:.82rem;font-weight:600;">ให้ลูกค้าเลือก
+        <input class="choice-input" type="number" min="1" max="20" inputmode="numeric" style="flex:0 0 64px;width:64px;text-align:center;" value="${pickCount(g)}" aria-label="จำนวนที่ให้เลือก" oninput="setGroupPick(${gi},this.value)">
+        <span id="pick-hint-${gi}">${pickHint(g)}</span></label>
       <div class="tr-row" style="margin:0 0 8px;">${TR.map(([l,n])=>`<input class="choice-input" value="${esc(g['label_'+l]||'')}" aria-label="ชื่อกลุ่มภาษา${n}" placeholder="${esc(trHint(g.label,l,n))}" oninput="setGroupTr(${gi},'${l}',this.value)">`).join('')}</div>
       <div class="opt-chips-edit">
         ${g.choices.map((c,ci)=>`
@@ -1663,7 +1669,7 @@ window.saveItem = async function(){
     data.options={};
     optGroups.forEach((g,i)=>{
       const key=g.key||(g.key=freeKey(optGroups,'opt',i));
-      data.options[key]={label:g.label, required:g.required, choices:{}, label_en:g.label_en||null, label_ms:g.label_ms||null};
+      data.options[key]={label:g.label, required:g.required, pick:pickCount(g)>1?pickCount(g):null, choices:{}, label_en:g.label_en||null, label_ms:g.label_ms||null};
       g.choices.forEach((c,j)=>{
         const ck=c.key||(c.key=freeKey(g.choices,'c',j));
         data.options[key].choices[ck]=c.ref ? {label:c.label, extra:c.extra||null, ref:c.ref} : (c.extra||c.label_en||c.label_ms)?{label:c.label, extra:c.extra||null, label_en:c.label_en||null, label_ms:c.label_ms||null}:c.label;
@@ -1784,7 +1790,7 @@ function parseGroups(r){
   for(let n=1;n<=3;n++){
     const label=String(pick(r,['กลุ่มที่ '+n,'group'+n])).trim();
     const choices=splitList(pick(r,['ตัวเลือกที่ '+n,'choices'+n])).map(s=>{ const m=/^(.*?)\s*\+\s*(\d+)\s*(?:฿|บาท)?$/.exec(s); return m&&m[1] ? {label:m[1], extra:Number(m[2])} : {label:s, extra:0}; });
-    if(label||choices.length) out.push({label, choices, required:!/^(ไม่|no|n$|0|false)/i.test(String(pick(r,['ต้องเลือก '+n,'required'+n])).trim())});
+    if(label||choices.length) out.push({label, choices, pick:parseInt(pick(r,['เลือกกี่อย่าง '+n,'pick'+n]))||0, required:!/^(ไม่|no|n$|0|false)/i.test(String(pick(r,['ต้องเลือก '+n,'required'+n])).trim())});
   }
   return out;
 }
@@ -1798,6 +1804,7 @@ function attachSetItems(recs, rows){
     const g = String(x['กลุ่ม']||'').trim(), set = r.__set || (r.__set = {inc:[], groups:[]});
     if(!g){ set.inc.push({label}); return; }
     let grp = set.groups.find(k=>k.label===g); if(!grp) set.groups.push(grp = {label:g, choices:[], required:true});
+    grp.pick = Math.max(grp.pick||0, parseInt(x['เลือกกี่อย่าง'])||0);           // ใส่แถวเดียวในกลุ่มก็พอ
     grp.choices.push({label, extra:Math.max(0,parseInt(x['บวกเพิ่ม'])||0)});
     if(/^(ไม่|no|n$|0|false)/i.test(String(x['ต้องเลือก']||'').trim())) grp.required = false;
   });
@@ -1809,7 +1816,7 @@ function menuIndex(){
   return m;
 }
 // ชื่อรายการในออเดอร์ยาวได้ไม่เกิน 500 ตัวอักษร (กฎ Firebase) — กันไว้ก่อนลูกค้าสั่งไม่ผ่าน (หมายเหตุ 100 + เครื่องหมาย)
-const nameTooLong = (name,inc,groups) => name.length + inc.reduce((s,c)=>s+c.label.length+2,0) + groups.reduce((s,g)=>s+Math.max(0,...g.choices.map(c=>c.label.length+8)),0) + 115 > 500;
+const nameTooLong = (name,inc,groups) => name.length + inc.reduce((s,c)=>s+c.label.length+2,0) + groups.reduce((s,g)=>s+g.choices.map(c=>c.label.length+12).sort((a,b)=>b-a).slice(0,pickCount(g)).reduce((a,b)=>a+b,0),0) + 115 > 500;
 const normKey = k => String(k==null?'':k).replace(/^\uFEFF/,'').trim().toLowerCase();
 const pick = (rec,names) => { for(const n of names){ if(rec[n]!==undefined && String(rec[n]).trim()!=='') return rec[n]; } return ''; };
 const hasCol = (keys,names) => names.some(n=>keys.includes(n));
@@ -1920,7 +1927,7 @@ function parseRows(records, info){
   document.getElementById('previewBody').innerHTML = parsedRows.map((r,i)=>`
     <tr>
       <td>${i+1}</td>
-      <td>${esc(r.name)}${r.inc.length||r.groups.length?`<br><small style="color:var(--muted)">${esc([r.inc.length?'ในชุด: '+r.inc.map(x=>x.label).join(', '):'', ...r.groups.map(g=>`${g.label||'ตัวเลือก'}${g.required?' (ต้องเลือก)':''}: ${g.choices.map(c=>c.label+(c.extra?' +'+c.extra:'')).join(', ')}`)].filter(Boolean).join(' · '))}</small>`:''}</td>
+      <td>${esc(r.name)}${r.inc.length||r.groups.length?`<br><small style="color:var(--muted)">${esc([r.inc.length?'ในชุด: '+r.inc.map(x=>x.label).join(', '):'', ...r.groups.map(g=>`${g.label||'ตัวเลือก'}${g.pick>1?` เลือก ${pickCount(g)} จาก ${g.choices.length}`:''}${g.required?' (ต้องเลือก)':''}: ${g.choices.map(c=>c.label+(c.extra?' +'+c.extra:'')).join(', ')}`)].filter(Boolean).join(' · '))}</small>`:''}</td>
       <td>฿${esc(isNaN(r.price)?'-':r.price)}</td>
       <td>${r.category?esc(catLabelOf(r.category)):esc(r.rawCat)}</td>
       <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.desc)}</td>
@@ -1953,7 +1960,8 @@ function importData(r, idx){
     r.groups.forEach((g,i)=>{
       const choices = {};
       g.choices.forEach((c,j)=>{ const t = trOf(oc,c.label); choices['c'+j] = link(c) ? {label:c.label, extra:c.extra||null, ref:link(c)} : (c.extra||t.label_en||t.label_ms) ? {label:c.label, extra:c.extra||null, ...t} : c.label; });
-      d.options['opt'+i] = {label:g.label, required:g.required, choices, ...trOf(og,g.label)};
+      const was = og.find(x=>x && x.label===g.label), n = pickCount(g.pick ? g : was);   // เว้นว่าง = ใช้จำนวนเดิม
+      d.options['opt'+i] = {label:g.label, required:g.required, pick:n>1?n:null, choices, ...trOf(og,g.label)};
     });
   }
   return d;
