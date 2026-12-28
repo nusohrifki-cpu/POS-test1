@@ -3,6 +3,11 @@
 // iPhone/iPad: Safari ไม่รองรับ ต้องเปิดเว็บด้วยเบราว์เซอร์ Bluefy · Android/คอมพิวเตอร์: ใช้ Chrome ได้
 // ส่งเป็นภาพขาวดำ (ESC/POS raster GS v 0) จึงไม่ขึ้นกับฟอนต์ไทยในเครื่องพิมพ์
 
+// สลับหน้าไม่ต้องเลือกเครื่องพิมพ์ใหม่: หน้าที่ต่อเครื่องพิมพ์อยู่เปิดค้างไว้ หน้าอื่นเปิดซ้อนใน iframe (ดู staffOpen ใน staff-auth.js)
+// และใช้การเชื่อมต่อของหน้าหลักผ่าน window.SedapBLE
+const HOST = (() => { try{ return window.parent !== window && window.parent.SedapBLE || null; }catch(e){ return null; } })();
+
+const DEV_KEY = window.SHOP.key + '.bledev';
 const SPEED_KEY = window.SHOP.key + '.blespeed';
 const u16 = n => `0000${n.toString(16).padStart(4,'0')}-0000-1000-8000-00805f9b34fb`;
 // บริการ/ช่องส่งข้อมูลที่เครื่องพิมพ์ BLE ทั่วไปใช้ (เรียงตามลำดับที่ลอง)
@@ -20,10 +25,10 @@ const SERVICES = [...KNOWN.map(k => k[0]), u16(0x18f1), u16(0xfee7), u16(0xff80)
 let device = null, channel = null, wanted = false, connecting = null, chain = Promise.resolve();
 const listeners = new Set();
 const emit = () => listeners.forEach(f => { try{ f(); }catch(e){} });
-export const onBleChange = f => { listeners.add(f); };
-export const bleSupported = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
-export const bleReady = () => !!(channel && device && device.gatt && device.gatt.connected);
-export const bleName = () => (device && device.name) || 'เครื่องพิมพ์';
+const addListener = f => { listeners.add(f); return () => listeners.delete(f); };
+const supported = () => !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+const ready = () => !!(channel && device && device.gatt && device.gatt.connected);
+const name = () => (device && device.name) || 'เครื่องพิมพ์';
 export const getSpeed = () => { try{ return localStorage.getItem(SPEED_KEY) === 'slow' ? 'slow' : 'normal'; }catch(e){ return 'normal'; } };
 export const setSpeed = v => { try{ localStorage.setItem(SPEED_KEY, v); }catch(e){} };
 export const NEED_BROWSER = 'เบราว์เซอร์นี้ต่อบลูทูธไม่ได้ — บน iPhone/iPad ให้เปิดหน้านี้ด้วยแอป Bluefy';
@@ -45,7 +50,7 @@ async function findChannel(server){
   throw new Error('อุปกรณ์นี้ไม่ใช่เครื่องพิมพ์ที่รองรับ');
 }
 function open(){                                                  // ต่อ (หรือต่อใหม่) กับอุปกรณ์ที่เลือกไว้แล้ว ไม่ต้องแตะ
-  if(bleReady()) return Promise.resolve();
+  if(ready()) return Promise.resolve();
   if(!device) return Promise.reject(new Error('ยังไม่ได้เชื่อมต่อเครื่องพิมพ์'));
   if(!connecting) connecting = within((async () => { channel = null; channel = await findChannel(await device.gatt.connect()); })(), 15000, 'เชื่อมต่อเครื่องพิมพ์ไม่ได้ ตรวจว่าเปิดเครื่องอยู่และไม่ได้ต่อกับมือถือเครื่องอื่น')
     .finally(() => { connecting = null; emit(); });
@@ -55,14 +60,20 @@ async function onLost(){
   channel = null; emit();
   for(const wait of [1000, 3000, 6000, 10000, 20000, 30000, 60000, 60000]){
     await sleep(wait);
-    if(!wanted || bleReady()) return;
+    if(!wanted || ready()) return;
     try{ await open(); return; }catch(e){}
   }
 }
 // ต้องเรียกจากการแตะโดยตรง (เบราว์เซอร์จะแสดงรายชื่ออุปกรณ์ให้เลือก)
-export async function bleConnect(){
-  if(!bleSupported()) throw new Error(NEED_BROWSER);
-  if(device && !bleReady()){ try{ await within(open(), 6000, 'x'); return; }catch(e){} }
+async function connect(){
+  if(!supported()) throw new Error(NEED_BROWSER);
+  if(device && !ready()){
+    try{ await within(open(), 8000, 'x'); return; }
+    catch(e){                                                    // รอนานเกินกว่าเบราว์เซอร์จะยอมเปิดรายชื่อให้ ต้องแตะใหม่อีกครั้ง
+      const n = name(); wanted = false; device = null; emit();
+      throw new Error('ต่อ ' + n + ' ไม่ได้ ตรวจว่าเปิดเครื่องอยู่ แล้วแตะอีกครั้งเพื่อเลือกเครื่องพิมพ์');
+    }
+  }
   let d;
   try{ d = await navigator.bluetooth.requestDevice({acceptAllDevices:true, optionalServices:SERVICES}); }
   catch(e){
@@ -71,9 +82,23 @@ export async function bleConnect(){
     else throw e;
   }
   if(device && device !== d){ wanted = false; try{ device.gatt.disconnect(); }catch(e){} }
-  if(device !== d) d.addEventListener('gattserverdisconnected', () => { if(device === d) onLost(); });
-  device = d; wanted = true; channel = null;
+  adopt(d);
   await open();
+  try{ localStorage.setItem(DEV_KEY, d.id || ''); }catch(e){}
+}
+const hooked = new WeakSet();
+function adopt(d){
+  if(!hooked.has(d)){ hooked.add(d); d.addEventListener('gattserverdisconnected', () => { if(device === d) onLost(); }); }
+  device = d; wanted = true; channel = null;
+}
+// เปิด/รีเฟรชหน้า: ต่อเครื่องเดิมเองถ้าเบราว์เซอร์จำอุปกรณ์ที่เคยอนุญาตได้ (getDevices — บางเบราว์เซอร์ไม่มี ต้องแตะเลือกเอง)
+async function restore(){
+  try{
+    const id = localStorage.getItem(DEV_KEY);
+    if(!id || !supported() || !navigator.bluetooth.getDevices) return;
+    const d = (await navigator.bluetooth.getDevices()).find(x => x.id === id);
+    if(d && !device){ adopt(d); await open(); }
+  }catch(e){}
 }
 
 // canvas -> ESC/POS: แบ่งเป็นแถบ และตัดที่ว่างด้านขวาของแต่ละแถบออก เพื่อให้ข้อมูลน้อย พิมพ์เร็วขึ้น
@@ -102,15 +127,24 @@ async function writeAll(bytes){
   const put = b => ack ? (c.writeValueWithResponse ? c.writeValueWithResponse(b) : c.writeValue(b))
                        : (c.writeValueWithoutResponse ? c.writeValueWithoutResponse(b) : c.writeValue(b));
   for(let i=0; i<bytes.length; i+=size){
-    if(!bleReady()) throw new Error('เครื่องพิมพ์หลุดระหว่างพิมพ์');
+    if(!ready()) throw new Error('เครื่องพิมพ์หลุดระหว่างพิมพ์');
     await within(put(bytes.slice(i, i+size)), 8000, 'เครื่องพิมพ์ไม่ตอบสนอง');
     if(gap) await sleep(gap);
   }
 }
 // พิมพ์ทีละงานตามคิว
-export function blePrint(canvas, copies){
+function print(canvas, copies){
   const run = async () => { const b = rasterBytes(canvas); for(let i=0; i<(copies||1); i++) await writeAll(b); };
   const job = chain.then(run, run);
   chain = job.catch(() => {});
   return job;
 }
+
+const impl = HOST || {supported, ready, name, connect, print, addListener, active:() => !!(wanted && device)};
+if(!HOST){ window.SedapBLE = impl; restore(); }
+export const bleSupported = () => impl.supported();
+export const bleReady = () => impl.ready();
+export const bleName = () => impl.name();
+export const bleConnect = () => impl.connect();                  // ต้องเรียกจากการแตะโดยตรง
+export const blePrint = (canvas, copies) => impl.print(canvas, copies);
+export const onBleChange = f => { const off = impl.addListener(f); if(HOST) window.addEventListener('pagehide', off); };

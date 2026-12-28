@@ -38,7 +38,49 @@ const PAGES = [
   {href:'index.html',   icon:'📱', label:'หน้าลูกค้า', blank:true}
 ];
 
+// ---------- สลับหน้าโดยไม่ทิ้งเครื่องพิมพ์บลูทูธ ----------
+// เปลี่ยนหน้าตามปกติจะตัดบลูทูธ — ถ้าต่อเครื่องพิมพ์ไว้ หน้านี้ (หน้าหลัก) จะเปิดค้าง แล้วเปิดหน้าอื่นซ้อนเต็มจอ
+// หน้าครัวที่เปิดซ้อนไว้จะถูกซ่อนแทนการปิด เพื่อให้พิมพ์ออเดอร์ต่อ · หน้าที่ถูกซ่อนไม่ส่งเสียง (window.staffHidden)
+const HERE = location.pathname.split('/').pop() || 'index.html';
+const FRAMED = (() => { try{ return window.parent !== window && !!window.parent.staffOpen; }catch(e){ return false; } })();
+const frames = {};
+let shown = '';                                                  // '' = หน้าหลัก
+function showPage(target){
+  const page = target.split('#')[0];
+  shown = page === HERE ? '' : page;
+  for(const p of Object.keys(frames)) if(p !== shown && p !== 'kitchen.html'){ frames[p].remove(); delete frames[p]; }
+  if(shown && !frames[shown]){
+    const f = frames[shown] = document.createElement('iframe');
+    f.className = 'sa-frame'; f.allow = 'autoplay; screen-wake-lock; bluetooth; clipboard-write'; f.src = target;
+    document.body.appendChild(f);
+  }
+  for(const p of Object.keys(frames)){
+    frames[p].style.visibility = p === shown ? 'visible' : 'hidden';
+    try{ frames[p].contentWindow.staffHidden = p !== shown; }catch(e){}
+  }
+  window.staffHidden = !!shown;
+  document.documentElement.classList.toggle('sa-framed', !!shown);
+}
+if(!FRAMED){
+  window.staffOpen = target => { showPage(target); history.pushState({staff:target}, ''); };
+  window.addEventListener('popstate', e => showPage((e.state && e.state.staff) || HERE));
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href]');
+  if(!a || a.target || a.hasAttribute('download') || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const u = new URL(a.href, location.href), page = u.pathname.split('/').pop();
+  if(u.origin !== location.origin || !PAGES.some(p => p.href === page && !p.blank)) return;
+  if(page === HERE && u.hash) return;                            // ลิงก์ภายในหน้าเดียวกัน
+  if(!FRAMED && !(window.SedapBLE && window.SedapBLE.active())) return;   // ไม่ได้ต่อเครื่องพิมพ์ = เปลี่ยนหน้าตามปกติ
+  e.preventDefault();
+  const menu = document.getElementById('sa-menu'); if(menu) menu.classList.remove('open');
+  if(page !== HERE) (FRAMED ? window.parent : window).staffOpen(page + u.hash);
+});
+
 const CSS = `
+.sa-frame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:99000;background:#f6f4ee;}
+html.sa-framed,html.sa-framed body{overflow:hidden;}
+@media print{.sa-frame{display:none;}}
 #sa-overlay{position:fixed;inset:0;z-index:100000;background:#0b0b0b;display:none;align-items:center;justify-content:center;padding:20px;font-family:'Noto Sans Thai',sans-serif;color:#111111;}
 #sa-overlay.show{display:flex;}
 #sa-box{background:transparent;border:0;padding:8px 0;width:100%;max-width:330px;text-align:center;color:#f9f9f0;}

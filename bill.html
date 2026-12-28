@@ -176,11 +176,11 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
+import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js?v=2';
 import { promoState, isManual, allocateManual, headline, promoLabel } from './promo.js?v=5';
 import { LANGS, localeOf, t, translateItemName, wrapText } from './i18n.js?v=1';
-import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=10';
-import { bleSupported, bleReady, bleConnect, blePrint } from './ble-print.js?v=1';
+import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=11';
+import { bleSupported, bleReady, bleConnect, blePrint } from './ble-print.js?v=2';
 import { watchOrders } from './orders-live.js?v=1';
 import { getDatabase, ref, onValue, update, get, set, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -648,8 +648,8 @@ window.rawbtPrint = async function(){
     if(!lines){ if(note) note.textContent='ไม่พบออเดอร์ที่จะพิมพ์'; return; }
     const b64=bytesToB64(await imageToEscpos(lines[0].path));
     const link='intent:base64,'+b64+'#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;';
-    if(note){ note.innerHTML='เปิดแอป RawBT… ถ้าไม่เปิดเอง <a id="rawbtLink">แตะที่นี่</a>'; document.getElementById('rawbtLink').href=link; }
-    window.location.href=link;
+    if(note){ note.innerHTML='เปิดแอป RawBT… ถ้าไม่เปิดเอง <a target="_top" id="rawbtLink">แตะที่นี่</a>'; document.getElementById('rawbtLink').href=link; }
+    window.top.location.href=link;
   }catch(e){ if(note) note.textContent='ส่งไป RawBT ไม่สำเร็จ: '+e.message; }
 };
 
@@ -699,8 +699,8 @@ window.btPrint = async function(mode){
     await set(ref(db,'receipts/'+id), data);
     const url = firebaseConfig.databaseURL+'/receipts/'+id+'.json';
     const link = 'bprint://'+url;
-    if(note) note.innerHTML='เปิดแอป Bluetooth Print… ถ้าไม่เปิดเอง <a href="'+link+'">แตะที่นี่</a>';
-    window.location.href = link;
+    if(note) note.innerHTML='เปิดแอป Bluetooth Print… ถ้าไม่เปิดเอง <a target="_top" href="'+link+'">แตะที่นี่</a>';
+    window.top.location.href = link;
     setTimeout(()=>{ remove(ref(db,'receipts/'+id)).catch(()=>{}); }, 5*60*1000);
   }catch(e){
     if(note) note.textContent='ส่งใบเสร็จไม่สำเร็จ — ตรวจสอบว่าเพิ่มกฎ Firebase "receipts" แล้ว';

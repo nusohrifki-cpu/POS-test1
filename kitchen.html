@@ -131,10 +131,10 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { requireStaff } from './staff-auth.js';
-import { playOrderSound, mountSoundButton, watchCalls } from './alerts.js?v=10';
+import { requireStaff } from './staff-auth.js?v=2';
+import { playOrderSound, mountSoundButton, watchCalls } from './alerts.js?v=11';
 import { watchOrders } from './orders-live.js?v=1';
-import { mountPrintBar, onOrders, reprint, setMenuNames } from './kitchen-print.js?v=3';
+import { mountPrintBar, onOrders, reprint, setMenuNames } from './kitchen-print.js?v=4';
 import { getDatabase, ref, onValue, update, set, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = SHOP.firebase;

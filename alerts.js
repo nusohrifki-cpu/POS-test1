@@ -178,12 +178,12 @@ async function playVoiceSeq(steps, times, fallback){
 }
 // ออเดอร์ใหม่
 export function playOrderSound(){
-  if(!soundOn()) return;
+  if(!soundOn() || window.staffHidden) return;             // หน้าที่ถูกซ่อนอยู่ให้หน้าที่เปิดอยู่เป็นคนเตือน
   playVoiceSeq([{k:'order'}], 2, ()=>speakOrBeep('มีออเดอร์ เข้าค่ะ', 2, ()=>play(()=>{ for(let i=0;i<3;i++){ tone(988,i*1.0,.22,.9); tone(1319,i*1.0+.24,.22,.9); tone(988,i*1.0+.48,.22,.9); tone(1319,i*1.0+.72,.22,.9); } })));
 }
 // ลูกค้าเรียกเก็บเงิน (table = เลขโต๊ะ ถ้ามี จะพูดชื่อโต๊ะด้วย)
 export function playCallSound(table){
-  if(!soundOn()) return;
+  if(!soundOn() || window.staffHidden) return;
   const t = String(table||'').replace(/[^0-9]/g,'');
   const fb = ()=>speakOrBeep((t?`โต๊ะ ${thaiNum(t)} `:'')+'เช็คบิลด้วยค่ะ', 2, ()=>play(()=>{ for(let i=0;i<4;i++){ tone(1568,i*.7,.3,.9,'triangle'); tone(1175,i*.7+.32,.3,.9,'triangle'); } }));
   (async()=>{

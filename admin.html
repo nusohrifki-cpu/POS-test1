@@ -586,11 +586,11 @@ select.form-input{cursor:pointer;}
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
+import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js?v=2';
 import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=5';
 import { watchOrders } from './orders-live.js?v=1';
 import { gloss } from './i18n.js?v=1';
-import { mountSoundButton, watchCalls, watchNewOrders } from './alerts.js?v=10';
+import { mountSoundButton, watchCalls, watchNewOrders } from './alerts.js?v=11';
 import { getDatabase, ref, onValue, set, update, remove, push, get, query, orderByChild, startAt, endAt, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = SHOP.firebase;
