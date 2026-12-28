@@ -7,7 +7,7 @@
 //   'ble'   = ต่อเครื่องพิมพ์บลูทูธโดยตรง พิมพ์เองไม่ต้องแตะ (iPhone/iPad ต้องเปิดด้วย Bluefy) — ดู ble-print.js
 //   'ios'   = แอป Bluetooth Print บน iPhone/iPad — iOS ไม่ยอมให้เว็บสั่งพิมพ์เอง จึงเตรียมใบไว้ให้แตะครั้งเดียว
 import { parseItemName, wrapText as wrap } from './i18n.js?v=1';
-import { bleSupported, bleReady, bleName, bleConnect, blePrint, onBleChange, getSpeed, setSpeed, NEED_BROWSER } from './ble-print.js?v=2';
+import { bleRemembers, bleSupported, bleReady, bleName, bleConnect, blePrint, onBleChange, getSpeed, setSpeed, NEED_BROWSER } from './ble-print.js?v=3';
 
 const K = window.SHOP.key + '.kprint';
 export const COPIES = Math.max(1, Math.min(5, parseInt(window.SHOP.kitchenCopies, 10) || 2));
@@ -163,6 +163,8 @@ function tapIos(){
 const printBle = async (o, copies) => blePrint(await drawTicket(o, cfg.paper, 1), copies);
 const send = (o, copies) => cfg.mode === 'ble' ? printBle(o, copies) : cfg.mode === 'ios' ? printIos(o, copies) : cfg.mode === 'rawbt' ? printRawbt(o, copies) : printPc(o, copies);
 
+const bleHint = () => !bleSupported() ? NEED_BROWSER : bleRemembers() ? 'กำลังลองต่อเครื่องเดิม ถ้าไม่ติดให้แตะปุ่มส้ม' : 'เบราว์เซอร์นี้จำเครื่องพิมพ์หลังรีเฟรชไม่ได้ แตะปุ่มส้ม 1 ครั้ง';
+
 // ---------- คิวพิมพ์ ----------
 async function drain(){
   if(!cfg.on || !orders) return paintUi();
@@ -170,7 +172,7 @@ async function drain(){
   busy = true;
   const work = async () => {
     if(cfg.mode === 'ios') return prepareIos();
-    if(cfg.mode === 'ble' && !bleReady()) throw new Error(bleSupported() ? 'ยังไม่ได้เชื่อมต่อเครื่องพิมพ์' : NEED_BROWSER);
+    if(cfg.mode === 'ble' && !bleReady()) return status('⚠️ ' + bleHint(), true);
     markDone([]);                                                // อ่านรายการที่แท็บอื่นพิมพ์ไปแล้ว
     let o;
     while(cfg.on && (o = waiting()[0])){
@@ -211,6 +213,7 @@ function paintUi(){
   ui.con.style.display = ui.speed.style.display = ble ? '' : 'none';
   ui.con.textContent = bleReady() ? '✓ ต่อกับ ' + bleName() : '🔗 เชื่อมต่อเครื่องพิมพ์';
   ui.con.style.borderColor = ui.con.style.color = bleReady() ? '#166534' : '#ea580c';
+  ui.big.style.display = ble && cfg.on && bleSupported() && !bleReady() ? 'block' : 'none';
   const ios = cfg.on && cfg.mode === 'ios' && job;
   ui.tap.style.display = ios ? 'block' : 'none';
   if(ios){ ui.tap.href = job.href; ui.tap.textContent = `🖨️ แตะเพื่อพิมพ์ ${job.text} (${COPIES} ใบ)`; }
@@ -223,6 +226,8 @@ export function mountPrintBar(receiptStore){
   bar.innerHTML = `<style>.kp-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 16px 0;font:500 .76rem 'Noto Sans Thai',sans-serif;}
     .kp-bar button,.kp-bar select{border:1.5px solid #111;background:#fff;color:#111;border-radius:99px;padding:6px 14px;font:600 .76rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
     .kp-tap{position:fixed;left:12px;right:12px;bottom:56px;z-index:9400;background:#ea580c;color:#fff;text-align:center;text-decoration:none;border-radius:16px;padding:20px 16px;font:700 1.15rem 'Noto Sans Thai',sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.35);}
+    .kp-big{width:calc(100% - 24px);border:0;cursor:pointer;}
+    @media print{.kp-tap{display:none!important;}}
     .kp-bar .kp-retry{background:#ea580c;border-color:#ea580c;color:#fff;}</style>
     <button type="button" class="kp-on"></button>
     <select class="kp-mode" aria-label="วิธีพิมพ์"><option value="ble">📶 บลูทูธตรง (Bluefy/Chrome)</option><option value="ios">📱 แอป Bluetooth Print</option><option value="pc">💻 คอมพิวเตอร์</option><option value="rawbt">🤖 Android (RawBT)</option></select>
@@ -232,8 +237,9 @@ export function mountPrintBar(receiptStore){
     <button type="button" class="kp-test">พิมพ์ทดสอบ</button>
     <button type="button" class="kp-retry" style="display:none"></button><span class="kp-st" role="status"></span>`;
   const q = s => bar.querySelector(s);
-  ui = {on:q('.kp-on'), mode:q('.kp-mode'), paper:q('.kp-paper'), retry:q('.kp-retry'), tap:document.createElement('a'), con:q('.kp-con'), speed:q('.kp-speed'), st:q('.kp-st')};
+  ui = {on:q('.kp-on'), mode:q('.kp-mode'), paper:q('.kp-paper'), retry:q('.kp-retry'), tap:document.createElement('a'), big:document.createElement('button'), con:q('.kp-con'), speed:q('.kp-speed'), st:q('.kp-st')};
   ui.tap.className = 'kp-tap'; ui.tap.target = '_top'; ui.tap.onclick = tapIos; document.body.appendChild(ui.tap);
+  ui.big.type = 'button'; ui.big.className = 'kp-tap kp-big'; ui.big.textContent = '🔗 แตะเพื่อต่อเครื่องพิมพ์'; document.body.appendChild(ui.big);
   const save = () => { write(K, cfg); paintUi(); };
   ui.on.onclick = () => {
     cfg.on = !cfg.on;
@@ -251,7 +257,7 @@ export function mountPrintBar(receiptStore){
     try{ await bleConnect(); status('เชื่อมต่อแล้ว'); }catch(e){ status('⚠️ ' + e.message, true); }
     paintUi();
   };
-  ui.con.onclick = connect;
+  ui.con.onclick = ui.big.onclick = connect;
   ui.speed.value = getSpeed(); ui.speed.onchange = () => setSpeed(ui.speed.value);
   let wasReady = bleReady();
   onBleChange(() => {
@@ -262,6 +268,6 @@ export function mountPrintBar(receiptStore){
   ui.retry.onclick = () => cfg.mode === 'ble' && !bleReady() ? connect() : drain();
   q('.kp-test').onclick = () => reprint({table:'0', createdAt:Date.now(), items:[{name:'ทดสอบเครื่องพิมพ์ (ไข่ดาว +10) [ไม่เผ็ด] x2'}]});
   document.querySelector('.stats').before(bar);
-  if(cfg.on) status(cfg.mode === 'ble' && !bleReady() ? 'แตะ “เชื่อมต่อเครื่องพิมพ์” เพื่อเริ่มพิมพ์' : 'พร้อมพิมพ์ออเดอร์ใหม่', cfg.mode === 'ble' && !bleReady());
+  if(cfg.on) status(cfg.mode === 'ble' && !bleReady() ? bleHint() : 'พร้อมพิมพ์ออเดอร์ใหม่', cfg.mode === 'ble' && !bleReady());
   paintUi();
 }

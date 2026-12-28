@@ -108,6 +108,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   .b-disc{font-size:calc(4vw*var(--ps,2.4));display:flex;justify-content:space-between;}
   .sum-row{font-size:calc(4.4vw*var(--ps,2.4));padding:1px 0;}
   .sum-total{font-size:calc(4.6vw*var(--ps,2.4));border-top:1px solid #000;margin-top:3.4vw;padding-top:3.4vw;}
+  .qr-section.no-print-qr{display:none!important;}
   .qr-section{margin:5.2vw -5vw 0;padding:0;border:none!important;}
   .qr-title{font-size:calc(3.6vw*var(--ps,2.4));letter-spacing:0;margin-bottom:1.7vw;}
   .qr-amount{font-size:calc(4.8vw*var(--ps,2.4));margin-bottom:1.7vw;}
@@ -180,7 +181,7 @@ import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js?v
 import { promoState, isManual, allocateManual, headline, promoLabel } from './promo.js?v=5';
 import { LANGS, localeOf, t, translateItemName, wrapText } from './i18n.js?v=1';
 import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=11';
-import { bleSupported, bleReady, bleConnect, blePrint } from './ble-print.js?v=2';
+import { bleSupported, bleReady, bleConnect, blePrint } from './ble-print.js?v=3';
 import { watchOrders } from './orders-live.js?v=1';
 import { getDatabase, ref, onValue, update, get, set, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -203,6 +204,15 @@ function receiptFoot(){
   const x = rLang==='th' ? null : (SHOP.receiptIntl||{})[rLang] || {thanks:R('r_thanks'), lines:[R('r_again')]};
   return x ? {thanks:x.thanks||R('r_thanks'), lines:x.lines||[]} : {thanks:SHOP.receiptThanks, lines:SHOP.receiptLines||[]};
 }
+// แนบ QR PromptPay ในใบเสร็จที่พิมพ์หรือไม่ — จำไว้ในเครื่องนี้ (QR บนจอแสดงเสมอ)
+const QR_KEY = SHOP.key+'.billqr';
+const printQr = () => { try{ return localStorage.getItem(QR_KEY) !== 'off'; }catch(e){ return true; } };
+function paintPrintQr(){
+  const on = printQr();
+  document.querySelectorAll('[data-pqr]').forEach(b=>{ const cur=(b.dataset.pqr==='1')===on; b.classList.toggle('on',cur); b.setAttribute('aria-pressed',cur); });
+  const s=document.getElementById('qrSection'); if(s) s.classList.toggle('no-print-qr',!on);
+}
+window.setPrintQr = function(on){ try{ localStorage.setItem(QR_KEY, on?'on':'off'); }catch(e){} paintPrintQr(); };
 window.setReceiptLang = function(l){ rLang = l; openBill(); };
 
 onValue(ref(db,'menu'), snap=>{ menuData = snap.val()||{}; });
@@ -413,6 +423,7 @@ window.openBill = async function(){
     ${discSum>0 ? `<div class="sum-row"><span>${R('beforeDisc')}</span><span>฿${subSum.toLocaleString()}</span></div>${[...new Set(orders.filter(o=>Number(o.discount)>0).map(promoText))].map(n=>`<div class="b-disc"><span>🎉 ${esc(n)}</span><span></span></div>`).join('')}<div class="sum-row disc"><span>${R('r_discTotal')}</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
     <div class="sum-total"><span>${R('r_grand')}</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
+  ${promptPayNumber ? '<div class="rl-row pqr-row">QR PromptPay ในใบเสร็จ <button type="button" data-pqr="1" onclick="setPrintQr(true)">แนบ QR</button><button type="button" data-pqr="0" onclick="setPrintQr(false)">ไม่แนบ</button></div>' : ''}
   <div class="b-actions">
     ${bleSupported() ? '<button class="act-btn bt-btn" id="bleBtn" onclick="blePrintBill()">📶 พิมพ์ใบเสร็จ (บลูทูธตรง)</button>' : ''}
     <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์${bleSupported() ? 'ผ่านแอป' : 'ใบเสร็จ'}</button>
@@ -434,7 +445,7 @@ window.openBill = async function(){
     <button class="act-btn" style="background:var(--bg);border:1.5px solid var(--border);" onclick="showSelector()">เช็คบิลรายการอื่น</button>
   </div>`;
 
-  document.getElementById('billBody').innerHTML=html; applyPS(); { const q=document.getElementById('btQrSel'); if(q) q.value=String(btQrSize()); }
+  document.getElementById('billBody').innerHTML=html; paintPrintQr(); applyPS(); { const q=document.getElementById('btQrSel'); if(q) q.value=String(btQrSize()); }
 
   // generate PromptPay QR (แยกเป็นฟังก์ชัน และเรียกท้ายสุดแบบไม่รอ — QR โหลดช้า/ล้มเหลว ต้องไม่กระทบปุ่ม "ชำระแล้ว")
   const renderQR = async () => {
@@ -528,7 +539,7 @@ function buildReceiptLines(){
   L.push(T('ยอดรวม '+money(grand),{bold:1,align:1,format:2}));
   L.push(DBL);
   L.push(BLANK);
-  if(promptPayNumber){
+  if(promptPayNumber && printQr()){
     try{
       L.push(T('สแกนจ่ายผ่าน PromptPay',{bold:1,align:1}));
       L.push({type:3,value:generatePromptPayPayload(promptPayNumber,grand),size:btQrSize(),align:1});
@@ -593,7 +604,7 @@ async function buildImageLines(){
   row(R('total'),money(grand),36,true);
   line(true);
   y+=6;
-  if(promptPayNumber && window.QRCode){
+  if(promptPayNumber && printQr() && window.QRCode){
     try{
       center(R('r_scan'),rLang==='th'?25:22,true);
       const box=document.createElement('div'); box.style.cssText='position:absolute;left:-9999px;top:0;';

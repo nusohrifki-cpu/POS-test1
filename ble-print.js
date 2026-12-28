@@ -84,7 +84,7 @@ async function connect(){
   if(device && device !== d){ wanted = false; try{ device.gatt.disconnect(); }catch(e){} }
   adopt(d);
   await open();
-  try{ localStorage.setItem(DEV_KEY, d.id || ''); }catch(e){}
+  try{ localStorage.setItem(DEV_KEY, d.id || ''); localStorage.setItem(DEV_KEY+'.name', d.name || ''); }catch(e){}
 }
 const hooked = new WeakSet();
 function adopt(d){
@@ -94,10 +94,10 @@ function adopt(d){
 // เปิด/รีเฟรชหน้า: ต่อเครื่องเดิมเองถ้าเบราว์เซอร์จำอุปกรณ์ที่เคยอนุญาตได้ (getDevices — บางเบราว์เซอร์ไม่มี ต้องแตะเลือกเอง)
 async function restore(){
   try{
-    const id = localStorage.getItem(DEV_KEY);
-    if(!id || !supported() || !navigator.bluetooth.getDevices) return;
-    const d = (await navigator.bluetooth.getDevices()).find(x => x.id === id);
-    if(d && !device){ adopt(d); await open(); }
+    const id = localStorage.getItem(DEV_KEY), nm = localStorage.getItem(DEV_KEY+'.name');
+    if(!(id || nm) || !supported() || !navigator.bluetooth.getDevices) return;
+    const all = await navigator.bluetooth.getDevices(), d = all.find(x => x.id === id) || all.find(x => nm && x.name === nm);
+    if(d && !device){ adopt(d); try{ await open(); }catch(e){ onLost(); } }      // ยังไม่ติด (เช่น เครื่องพิมพ์ปิดอยู่) = ลองซ้ำเป็นระยะ
   }catch(e){}
 }
 
@@ -143,6 +143,7 @@ function print(canvas, copies){
 const impl = HOST || {supported, ready, name, connect, print, addListener, active:() => !!(wanted && device)};
 if(!HOST){ window.SedapBLE = impl; restore(); }
 export const bleSupported = () => impl.supported();
+export const bleRemembers = () => bleSupported() && !!navigator.bluetooth.getDevices;   // ต่อเครื่องเดิมเองหลังรีเฟรชได้หรือไม่
 export const bleReady = () => impl.ready();
 export const bleName = () => impl.name();
 export const bleConnect = () => impl.connect();                  // ต้องเรียกจากการแตะโดยตรง
