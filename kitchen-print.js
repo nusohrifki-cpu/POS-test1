@@ -6,7 +6,7 @@
 //   'rawbt' = แอป RawBT บน Android
 //   'ble'   = ต่อเครื่องพิมพ์บลูทูธโดยตรง พิมพ์เองไม่ต้องแตะ (iPhone/iPad ต้องเปิดด้วย Bluefy) — ดู ble-print.js
 //   'ios'   = แอป Bluetooth Print บน iPhone/iPad — iOS ไม่ยอมให้เว็บสั่งพิมพ์เอง จึงเตรียมใบไว้ให้แตะครั้งเดียว
-import { parseItemName, wrapText as wrap } from './i18n.js?v=2';
+import { parseItemName, wrapText as wrap } from './i18n.js?v=3';
 import { bleRemembers, bleSupported, bleReady, bleName, bleConnect, blePrint, onBleChange, getSpeed, setSpeed, NEED_BROWSER } from './ble-print.js?v=3';
 
 const K = window.SHOP.key + '.kprint';

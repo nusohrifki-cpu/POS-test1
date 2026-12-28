@@ -163,6 +163,13 @@ export function groupText(group, lang){
 }
 
 // ของที่ได้ทุกชุด (เมนูชุดเซ็ต) เก็บที่ menu/<id>/includes = [{label, label_en, label_ms}]
+// รายการที่เลือกมาจากเมนูหลักเก็บ ref = id ของเมนูนั้น: ชื่อ/คำแปล/หมด ตามเมนูหลักเสมอ (ลบเมนูหลักแล้ว = ถือว่าหมด)
+export function linked(c, menu){
+  const o = c && typeof c === 'object' ? c : {label:c};
+  if(!o.ref) return o;
+  const m = menu && menu[o.ref];
+  return m ? {...o, label:m.name, label_en:m.name_en, label_ms:m.name_ms, out:!!m.soldOut} : {...o, out:true};
+}
 export const includesOf = item => Object.values((item && item.includes) || {}).filter(x => x && x.label);
 
 // ชื่อรายการในออเดอร์: "เมนู (ตัวเลือก, ตัวเลือก +10) [หมายเหตุ] x2" -> {base, opts, note, qty}
@@ -196,9 +203,11 @@ export function translateItemName(full, menu, lang){
     if(c2.label && (!labels.has(c2.label) || tr !== c2.label)) labels.set(c2.label, tr);
   })));
   const opts = p.opts.split(', ').filter(Boolean).map(o => {
-    if(labels.has(o)) return labels.get(o);
+    if(labels.has(o) && labels.get(o) !== o) return labels.get(o);
     const m = /^([\s\S]*?)( \+\d+)?$/.exec(o);
-    return (labels.get(m[1]) || gloss(m[1], lang) || m[1]) + (m[2] || '');
+    const main = list.find(x => x.name === m[1]);                 // ของในชุดที่มาจากเมนูหลัก
+    const own = labels.get(m[1]);
+    return ((own !== m[1] && own) || (main && pickText(main, 'name', lang)) || gloss(m[1], lang) || m[1]) + (m[2] || '');
   }).join(', ');
   return pickText(item, 'name', lang) + (opts ? ` (${opts})` : '') + (p.note ? ` [${p.note}]` : '') + (p.qty > 1 ? ` x${p.qty}` : '');
 }

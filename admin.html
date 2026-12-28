@@ -491,8 +491,9 @@ select.form-input{cursor:pointer;}
       <div class="opts-section">
         <div class="tr-hint" style="margin-top:0;">ของที่ได้เหมือนกันทุกชุด — ลูกค้าเห็นในเมนู และพิมพ์ลงใบครัว · ของที่ให้ลูกค้าเลือก ให้ใส่ใน “ตัวเลือกสินค้า” ด้านล่าง</div>
         <div class="opt-chips-edit" id="incList"></div>
+        <button class="add-choice-btn" style="width:100%;margin-bottom:8px;" onclick="openPick('inc')">🍽️ เลือกจากเมนูหลัก</button>
         <div class="add-choice-row">
-          <input class="choice-input" id="inc-label" placeholder="เช่น ไข่ดาว" maxlength="60" onkeydown="if(event.key==='Enter'){event.preventDefault();addInc();}">
+          <input class="choice-input" id="inc-label" placeholder="หรือพิมพ์เอง เช่น ซุป" maxlength="60" onkeydown="if(event.key==='Enter'){event.preventDefault();addInc();}">
           <button class="add-choice-btn" onclick="addInc()">+ เพิ่ม</button>
         </div>
       </div>
@@ -515,6 +516,19 @@ select.form-input{cursor:pointer;}
 </div>
 
 <!-- CATEGORY ADD/EDIT MODAL -->
+<!-- เลือกของในชุดจากเมนูหลัก -->
+<div class="overlay" id="pickOverlay" style="z-index:320;">
+  <div class="modal">
+    <div class="modal-title" id="pickTitle">เลือกจากเมนูหลัก</div>
+    <input class="form-input" id="pickSearch" placeholder="🔍 ค้นหาเมนู" oninput="renderPick()">
+    <div id="pickList" style="margin-top:10px;max-height:46vh;overflow-y:auto;"></div>
+    <div class="modal-actions">
+      <button class="m-cancel" onclick="closePick()">ยกเลิก</button>
+      <button class="m-save" id="pickOk" onclick="applyPick()">ใช้รายการที่เลือก</button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="catOverlay">
   <div class="modal" style="max-width:380px;">
     <div class="modal-title" id="catModalTitle">เพิ่มหมวดหมู่</div>
@@ -602,7 +616,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js?v=2';
 import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=5';
 import { watchOrders } from './orders-live.js?v=1';
-import { gloss, includesOf } from './i18n.js?v=2';
+import { gloss, includesOf, linked } from './i18n.js?v=3';
 import { mountSoundButton, watchCalls, watchNewOrders } from './alerts.js?v=11';
 import { getDatabase, ref, onValue, set, update, remove, push, get, query, orderByChild, startAt, endAt, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -1448,7 +1462,7 @@ function renderMenuList(){
   if(!items.length){ list.innerHTML='<div class="empty">ยังไม่มีเมนู กด "+ เพิ่มเมนู" ได้เลยครับ</div>'; return; }
   list.innerHTML = items.map(([id,item])=>{
     const opts = item.options ? Object.values(item.options).map(g=>(/^opt\d+$/.test(g.label||'')?'':g.label||'')+(g.required?' (ต้องเลือก)':'')).filter(Boolean).join(', ') : '';
-    const inc = includesOf(item).map(x=>x.label).join(', ');
+    const inc = includesOf(item).map(x=>linked(x,menuData).label).join(', ');
     const img = item.image
       ? `<img class="item-img" src="${esc(imgUrl(item.image))}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
       : `<div class="item-img">${catEmojiOf(item.category)}</div>`;
@@ -1494,12 +1508,12 @@ window.openEdit = function(id){
   setTr('f-name', item, 'name'); setTr('f-desc', item, 'desc'); fillTrHints();
   fillCatSelect(item.category);
   document.getElementById('f-image').value=imgUrl(item.image);
-  includes = includesOf(item).map(x=>({label:x.label, label_en:x.label_en||'', label_ms:x.label_ms||''})); renderInc();
+  includes = includesOf(item).map(x=>x.ref ? {label:linked(x,menuData).label, ref:x.ref} : ({label:x.label, label_en:x.label_en||'', label_ms:x.label_ms||''})); renderInc();
   // load options
   optGroups = item.options ? Object.entries(item.options).map(([k,g])=>({
     key:k, label:/^opt\d+$/.test(g.label||'')?'':(g.label||''), label_en:g.label_en||'', label_ms:g.label_ms||'', required:g.required||false,
     choices: g.choices ? Object.entries(g.choices).map(([ck,c])=>({
-      key:ck, label:typeof c==='object'?c.label:c, extra:typeof c==='object'?c.extra||0:0,
+      key:ck, ref:(c&&c.ref)||null, label:linked(c,menuData).label, extra:typeof c==='object'?c.extra||0:0,
       label_en:(c&&c.label_en)||'', label_ms:(c&&c.label_ms)||''
     })) : []
   })) : [];
@@ -1511,11 +1525,53 @@ window.closeModal = function(){
   document.getElementById('editOverlay').classList.remove('open');
 };
 
+// ---------- เลือกของในชุดจากเมนูหลัก ----------
+// เก็บเป็นลิงก์ (ref) ไปยังเมนูนั้น: เปลี่ยนชื่อ/คำแปล/กดหยุดขายที่เมนูหลัก ชุดเซ็ตเปลี่ยนตามเอง
+const isSet = m => includesOf(m).length>0 || Object.values(m.options||{}).some(g=>Object.values((g&&g.choices)||{}).some(c=>c&&c.ref));
+let pickFor = null, picked = new Set();
+const pickTarget = () => pickFor==='inc' ? includes : optGroups[pickFor].choices;
+window.openPick = function(t){
+  pickFor = t; picked = new Set(pickTarget().filter(c=>c.ref).map(c=>c.ref));
+  document.getElementById('pickTitle').textContent = t==='inc' ? 'ของในชุด — เลือกจากเมนูหลัก' : `${optGroups[t].label||'ตัวเลือก'} — เลือกจากเมนูหลัก`;
+  document.getElementById('pickSearch').value=''; renderPick();
+  document.getElementById('pickOverlay').classList.add('open');
+};
+window.closePick = () => document.getElementById('pickOverlay').classList.remove('open');
+window.togglePick = (id,on) => { if(on) picked.add(id); else picked.delete(id); paintPick(); };
+const paintPick = () => { document.getElementById('pickOk').textContent = `ใช้รายการที่เลือก (${picked.size})`; };
+window.renderPick = function(){
+  const q = document.getElementById('pickSearch').value.trim().toLowerCase();
+  const items = Object.entries(menuData).filter(([id,m])=>id!==editId && !isSet(m) && (!q || String(m.name).toLowerCase().includes(q)));
+  const cats = [...new Set([...sortedCats().map(c=>c.key), ...items.map(([,m])=>m.category)])];
+  document.getElementById('pickList').innerHTML = cats.map(k=>{
+    const list = items.filter(([,m])=>m.category===k); if(!list.length) return '';
+    return `<div style="font-size:.74rem;font-weight:600;color:var(--muted);margin:10px 0 4px;">${esc(catLabelOf(k))}</div>` + list.map(([id,m])=>`
+      <label style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--border);font-size:.88rem;cursor:pointer;">
+        <input type="checkbox" style="width:18px;height:18px;" ${picked.has(id)?'checked':''} onchange="togglePick('${esc(id)}',this.checked)">
+        <span style="flex:1;">${esc(m.name)}${m.soldOut?' <small style="color:var(--red)">หยุดขายอยู่</small>':''}</span><span style="color:var(--muted);">฿${esc(m.price)}</span>
+      </label>`).join('');
+  }).join('') || '<div class="empty">ไม่พบเมนู</div>';
+  paintPick();
+};
+window.applyPick = function(){
+  const t = pickTarget();
+  for(let i=t.length-1;i>=0;i--) if(t[i].ref && !picked.has(t[i].ref)) t.splice(i,1);
+  picked.forEach(id=>{
+    if(!menuData[id] || t.some(c=>c.ref===id)) return;
+    const same = t.find(c=>!c.ref && c.label===menuData[id].name);      // เคยพิมพ์ชื่อเดียวกันไว้ → เปลี่ยนเป็นลิงก์
+    if(same) same.ref = id; else t.push({label:menuData[id].name, ref:id, extra:0});
+  });
+  if(pickFor==='inc') renderInc(); else renderOptGroups();
+  closePick();
+};
+window.setChoiceExtra = function(gi,ci,v){ const c = optGroups[gi] && optGroups[gi].choices[ci]; if(c) c.extra = Math.max(0,parseInt(v)||0); };
+const refTag = '<small style="color:var(--muted)">🔗 จากเมนูหลัก</small>';
+
 function renderInc(){
   document.getElementById('inc-label').value='';
   document.getElementById('incList').innerHTML = includes.map((c,i)=>`
     <div class="choice-tr"><b>${esc(c.label)}</b>
-      ${TR.map(([l,n])=>`<input class="choice-input" value="${esc(c['label_'+l]||'')}" aria-label="${esc(c.label)} ภาษา${n}" placeholder="${esc(trHint(c.label,l,n))}" oninput="setIncTr(${i},'${l}',this.value)">`).join('')}
+      ${c.ref ? refTag+'<span></span>' : TR.map(([l,n])=>`<input class="choice-input" value="${esc(c['label_'+l]||'')}" aria-label="${esc(c.label)} ภาษา${n}" placeholder="${esc(trHint(c.label,l,n))}" oninput="setIncTr(${i},'${l}',this.value)">`).join('')}
       <button class="del-chip" onclick="deleteInc(${i})">✕</button>
     </div>`).join('');
 }
@@ -1569,13 +1625,14 @@ function renderOptGroups(){
       <div class="tr-row" style="margin:0 0 8px;">${TR.map(([l,n])=>`<input class="choice-input" value="${esc(g['label_'+l]||'')}" aria-label="ชื่อกลุ่มภาษา${n}" placeholder="${esc(trHint(g.label,l,n))}" oninput="setGroupTr(${gi},'${l}',this.value)">`).join('')}</div>
       <div class="opt-chips-edit">
         ${g.choices.map((c,ci)=>`
-          <div class="choice-tr"><b>${esc(c.label)}${c.extra?` +${c.extra}`:''}</b>
-            ${TR.map(([l,n])=>`<input class="choice-input" value="${esc(c['label_'+l]||'')}" aria-label="${esc(c.label)} ภาษา${n}" placeholder="${esc(trHint(c.label,l,n))}" oninput="setChoiceTr(${gi},${ci},'${l}',this.value)">`).join('')}
+          <div class="choice-tr"><b>${esc(c.label)}${c.extra&&!c.ref?` +${c.extra}`:''}</b>
+            ${c.ref ? refTag+`<input class="choice-input" type="number" min="0" value="${c.extra||''}" placeholder="+฿" aria-label="${esc(c.label)} บวกเพิ่ม" oninput="setChoiceExtra(${gi},${ci},this.value)">` : TR.map(([l,n])=>`<input class="choice-input" value="${esc(c['label_'+l]||'')}" aria-label="${esc(c.label)} ภาษา${n}" placeholder="${esc(trHint(c.label,l,n))}" oninput="setChoiceTr(${gi},${ci},'${l}',this.value)">`).join('')}
             <button class="del-chip" onclick="deleteChoice(${gi},${ci})">✕</button>
           </div>`).join('')}
       </div>
+      <button class="add-choice-btn" style="width:100%;margin-bottom:8px;" onclick="openPick(${gi})">🍽️ เลือกจากเมนูหลัก</button>
       <div class="add-choice-row">
-        <input class="choice-input" id="ci-label-${gi}" placeholder="ชื่อตัวเลือก เช่น หวานน้อย">
+        <input class="choice-input" id="ci-label-${gi}" placeholder="หรือพิมพ์เอง เช่น หวานน้อย">
         <input class="choice-input" id="ci-extra-${gi}" type="number" placeholder="+฿" style="width:64px;">
         <button class="add-choice-btn" onclick="addChoice(${gi})">+ เพิ่ม</button>
       </div>
@@ -1598,7 +1655,7 @@ window.saveItem = async function(){
     image:document.getElementById('f-image').value.trim(),
     soldOut:editId?menuData[editId]?.soldOut||false:false
   };
-  data.includes = includes.length ? includes.map(c=>({label:c.label, label_en:c.label_en||null, label_ms:c.label_ms||null})) : null;
+  data.includes = includes.length ? includes.map(c=>c.ref ? {label:c.label, ref:c.ref} : {label:c.label, label_en:c.label_en||null, label_ms:c.label_ms||null}) : null;
   // build options (คีย์ใหม่ต้องไม่ซ้ำกับของเดิม ไม่งั้นจะทับกัน)
   const freeKey = (list,p,i)=>{ while(list.some(x=>x.key===p+i)) i++; return p+i; };
   data.options=null;                                     // ลบกลุ่มออกหมด = ลบจากเมนูจริง
@@ -1609,7 +1666,7 @@ window.saveItem = async function(){
       data.options[key]={label:g.label, required:g.required, choices:{}, label_en:g.label_en||null, label_ms:g.label_ms||null};
       g.choices.forEach((c,j)=>{
         const ck=c.key||(c.key=freeKey(g.choices,'c',j));
-        data.options[key].choices[ck]=(c.extra||c.label_en||c.label_ms)?{label:c.label, extra:c.extra||null, label_en:c.label_en||null, label_ms:c.label_ms||null}:c.label;
+        data.options[key].choices[ck]=c.ref ? {label:c.label, extra:c.extra||null, ref:c.ref} : (c.extra||c.label_en||c.label_ms)?{label:c.label, extra:c.extra||null, label_en:c.label_en||null, label_ms:c.label_ms||null}:c.label;
       });
     });
   }
@@ -1731,6 +1788,26 @@ function parseGroups(r){
   }
   return out;
 }
+// ชีตของในชุด: หนึ่งแถวต่อหนึ่งรายการ — ชุดเซ็ต (ว่าง = ชุดเดียวกับแถวบน) | กลุ่ม (ว่าง = ได้ทุกชุด) | รายการ | บวกเพิ่ม | ต้องเลือก
+function attachSetItems(recs, rows){
+  const byName = new Map(recs.map(r=>[String(pick(r,COLS.name)).trim(), r])), lost = new Set(); let cur = '';
+  rows.forEach(x=>{
+    cur = String(x['ชุดเซ็ต']||'').trim() || cur;
+    const label = String(x['รายการ']||'').trim(); if(!label || /^ตัวอย่าง\s*:/.test(cur)) return;
+    const r = byName.get(cur); if(!r){ lost.add(cur||'(ไม่ได้ใส่ชื่อชุด)'); return; }
+    const g = String(x['กลุ่ม']||'').trim(), set = r.__set || (r.__set = {inc:[], groups:[]});
+    if(!g){ set.inc.push({label}); return; }
+    let grp = set.groups.find(k=>k.label===g); if(!grp) set.groups.push(grp = {label:g, choices:[], required:true});
+    grp.choices.push({label, extra:Math.max(0,parseInt(x['บวกเพิ่ม'])||0)});
+    if(/^(ไม่|no|n$|0|false)/i.test(String(x['ต้องเลือก']||'').trim())) grp.required = false;
+  });
+  return [...lost];
+}
+// ชื่อรายการ -> id เมนูหลัก (เฉพาะชื่อที่มีเมนูเดียว และไม่ใช่ชุดเซ็ต)
+function menuIndex(){
+  const m = new Map(); Object.entries(menuData).filter(([,v])=>!isSet(v)).forEach(([id,v])=>{ const k=String(v.name||'').trim(); m.set(k, m.has(k)?null:id); });
+  return m;
+}
 // ชื่อรายการในออเดอร์ยาวได้ไม่เกิน 500 ตัวอักษร (กฎ Firebase) — กันไว้ก่อนลูกค้าสั่งไม่ผ่าน (หมายเหตุ 100 + เครื่องหมาย)
 const nameTooLong = (name,inc,groups) => name.length + inc.reduce((s,c)=>s+c.label.length+2,0) + groups.reduce((s,g)=>s+Math.max(0,...g.choices.map(c=>c.label.length+8)),0) + 115 > 500;
 const normKey = k => String(k==null?'':k).replace(/^\uFEFF/,'').trim().toLowerCase();
@@ -1756,7 +1833,9 @@ window.handleFile = async function(file){
     const sheets = wb.SheetNames.map(n=>({n, recs:XLSX.utils.sheet_to_json(wb.Sheets[n], {defval:''}).map(r=>{ const o={}; Object.keys(r).forEach(k=>{ o[normKey(k)] = r[k]; }); return o; })}));
     const good = sheets.filter(s=>s.recs.length && hasCol(Object.keys(s.recs[0]),COLS.name) && hasCol(Object.keys(s.recs[0]),COLS.price));
     const use = good.length ? good : sheets.slice(0,1);
-    parseRows(use.flatMap(s=>s.recs), {source:'Excel (.xlsx) · ชีต '+use.map(s=>s.n).join(', ')});
+    const recs = use.flatMap(s=>s.recs), parts = sheets.filter(s=>s.recs.length && ['ชุดเซ็ต','รายการ'].every(k=>k in s.recs[0]) && !use.includes(s));
+    const lost = attachSetItems(recs, parts.flatMap(s=>s.recs));
+    parseRows(recs, {source:'Excel (.xlsx) · ชีต '+[...use,...parts].map(s=>s.n).join(', '), lost});
   } else {
     const {text, enc} = decodeBuffer(buf);
     const {rows, delim} = parseDelimited(text);
@@ -1779,7 +1858,7 @@ function resolveCat(raw){
 const isGarbled = v => /\uFFFD/.test(v) || /\?{2,}/.test(v);   // ภาษาไทยที่ถูกบันทึกผิดรูปแบบจะกลายเป็น ? หรือ �
 function parseRows(records, info){
   info = info || {};
-  records = records.filter(r=>Object.values(r).some(v=>String(v).trim()!=='') && !/^ตัวอย่าง\s*:/.test(String(pick(r,COLS.name)).trim()));   // แถวว่าง / แถวตัวอย่างในแม่แบบ
+  records = records.filter(r=>Object.values(r).some(v=>typeof v!=='object' && String(v).trim()!=='') && !/^ตัวอย่าง\s*:/.test(String(pick(r,COLS.name)).trim()));   // แถวว่าง / แถวตัวอย่างในแม่แบบ
   const keys = records.length ? Object.keys(records[0]) : (info.keys || []);
   const note = document.getElementById('importNotice');
   const box = (cls,html)=>`<div class="imp-note ${cls}">${html}</div>`;
@@ -1810,6 +1889,7 @@ function parseRows(records, info){
     if(/\/$/.test(image)) image = '';                        // ลิงก์ที่ลงท้ายด้วย / เป็นโฟลเดอร์ ไม่ใช่ไฟล์รูป
     if(/^[^\/:]+\.(jpe?g|png|webp|gif)$/i.test(image)) image = 'image/'+image;   // ใส่แค่ชื่อไฟล์ = รูปในโฟลเดอร์ image/
     const inc = splitList(pick(r,COLS.includes)).map(label=>({label})), groups = parseGroups(r);
+    if(r.__set){ inc.push(...r.__set.inc); groups.push(...r.__set.groups); }
     const ids = byName[name]||[], dup = !!name && seen.has(name); seen.add(name);
     const setErr = ids.length>1 ? 'มีเมนูชื่อนี้ซ้ำในระบบ' : dup ? 'ชื่อซ้ำในไฟล์' : groups.some(g=>!g.choices.length) ? 'กลุ่มไม่มีตัวเลือก' : nameTooLong(name,inc,groups) ? 'ข้อความรวมยาวเกินไป' : '';
     const bad = isGarbled(name) || isGarbled(rawCat);
@@ -1831,6 +1911,10 @@ function parseRows(records, info){
   if(unknown.length){
     html += box('warn', `ℹ️ หมวดหมู่ที่ยังไม่มีในระบบ: <b>${unknown.map(esc).join(', ')}</b><br>เพิ่มหมวดเหล่านี้ที่ส่วน “หมวดหมู่สินค้า” ก่อน แล้วเลือกไฟล์อีกครั้ง (แถวเหล่านี้จะถูกข้ามถ้ายังไม่เพิ่ม)`);
   }
+  if(info.lost && info.lost.length) html += box('warn', `⚠️ ชีตของในชุดมีชื่อชุดที่ไม่มีในชีตชุดเซ็ต: <b>${info.lost.map(esc).join(', ')}</b><br>รายการของชุดเหล่านี้จะไม่ถูกนำเข้า`);
+  const known = menuIndex(); parsedRows.filter(r=>r.valid && !r.inc.length && !r.groups.length).forEach(r=>{ if(!known.has(r.name)) known.set(r.name,'new'); });
+  const free = [...new Set(parsedRows.filter(r=>r.valid).flatMap(r=>[...r.inc, ...r.groups.flatMap(g=>g.choices)]).map(c=>c.label).filter(l=>!known.get(l)))];
+  if(free.length) html += box('info', `ℹ️ รายการในชุดที่ไม่ตรงกับเมนูหลัก: <b>${free.map(esc).join(', ')}</b><br>นำเข้าได้ แต่จะไม่ขึ้นว่าหมดตามเมนูหลัก ถ้าตั้งใจให้เป็นเมนูหลัก ให้ตรวจตัวสะกด`);
   note.innerHTML = html;
 
   document.getElementById('previewBody').innerHTML = parsedRows.map((r,i)=>`
@@ -1855,19 +1939,20 @@ function parseRows(records, info){
   });
 }
 // ข้อมูลที่จะบันทึก — เมนูเดิม (ชื่อตรงกัน): ช่องที่เว้นว่างในไฟล์ไม่ลบของเดิม และคงคำแปลเดิมของตัวเลือกไว้
-function importData(r){
+function importData(r, idx){
+  const link = c => { const id = idx.get(c.label); return id && id!==r.id ? id : null; };
   const old = r.id ? menuData[r.id]||{} : {}, d = {name:r.name, price:r.price, category:r.category, ...r.tr};
   if(r.desc || !r.id) d.desc = r.desc;
   if(r.image || !r.id) d.image = r.image;
   if(!r.id) d.soldOut = false;
   const trOf = (list,label) => { const o = list.find(x=>x && typeof x==='object' && x.label===label) || {}; return {label_en:o.label_en||null, label_ms:o.label_ms||null}; };
-  if(r.inc.length) d.includes = r.inc.map(x=>({label:x.label, ...trOf(includesOf(old),x.label)}));
+  if(r.inc.length) d.includes = r.inc.map(x=>link(x) ? {label:x.label, ref:link(x)} : {label:x.label, ...trOf(includesOf(old),x.label)});
   if(r.groups.length){
     const og = Object.values(old.options||{}), oc = og.flatMap(g=>Object.values((g&&g.choices)||{}));
     d.options = {};
     r.groups.forEach((g,i)=>{
       const choices = {};
-      g.choices.forEach((c,j)=>{ const t = trOf(oc,c.label); choices['c'+j] = (c.extra||t.label_en||t.label_ms) ? {label:c.label, extra:c.extra||null, ...t} : c.label; });
+      g.choices.forEach((c,j)=>{ const t = trOf(oc,c.label); choices['c'+j] = link(c) ? {label:c.label, extra:c.extra||null, ref:link(c)} : (c.extra||t.label_en||t.label_ms) ? {label:c.label, extra:c.extra||null, ...t} : c.label; });
       d.options['opt'+i] = {label:g.label, required:g.required, choices, ...trOf(og,g.label)};
     });
   }
@@ -1880,9 +1965,10 @@ window.confirmImport = async function(){
   if(!toImport.length){alert('ไม่มีรายการที่พร้อม import ครับ');return;}
   btn.textContent='กำลัง import...';btn.disabled=true;
   try{
-    for(const r of toImport){
-      if(r.id) await update(ref(db,`menu/${r.id}`), importData(r));
-      else await push(ref(db,'menu'), importData(r));
+    const idx = menuIndex(), setRow = r=>r.inc.length||r.groups.length ? 1 : 0;
+    for(const r of [...toImport].sort((a,b)=>setRow(a)-setRow(b))){      // เมนูหลักก่อน แล้วชุดเซ็ตจึงลิงก์ถึงเมนูใหม่ในไฟล์เดียวกันได้
+      if(r.id) await update(ref(db,`menu/${r.id}`), importData(r,idx));
+      else { const p = push(ref(db,'menu'), importData(r,idx)); await p; if(!setRow(r) && !idx.has(r.name)) idx.set(r.name, p.key); }
     }
     closeImport();
     showToast(`Import ${toImport.length} เมนูเรียบร้อยแล้ว ✓`);
