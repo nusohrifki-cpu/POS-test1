@@ -224,7 +224,7 @@ select.form-input{cursor:pointer;}
 .opt-chip-edit{background:var(--white);border:1.5px solid var(--border);border-radius:20px;padding:4px 10px;font-size:.75rem;display:flex;align-items:center;gap:5px;}
 .del-chip{background:none;border:none;color:var(--red);cursor:pointer;font-size:.8rem;line-height:1;}
 .add-choice-row{display:flex;gap:6px;}
-.choice-input{flex:1;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-family:'Noto Sans Thai',sans-serif;font-size:.8rem;background:var(--white);outline:none;}
+.choice-input{flex:1;min-width:0;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-family:'Noto Sans Thai',sans-serif;font-size:.8rem;background:var(--white);outline:none;}
 .tr-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;}
 .tr-row .form-input,.tr-row .choice-input{min-width:0;width:100%;font-size:.78rem;padding:8px 10px;}
 .tr-hint{font-size:.7rem;color:var(--muted);margin:-4px 0 12px;line-height:1.5;}
@@ -485,6 +485,19 @@ select.form-input{cursor:pointer;}
       <input class="form-input" id="f-image" placeholder="https://...">
     </div>
 
+    <!-- ของในชุด (ชุดเซ็ต) -->
+    <div class="form-group">
+      <label class="form-label">ของในชุด (เฉพาะชุดเซ็ต)</label>
+      <div class="opts-section">
+        <div class="tr-hint" style="margin-top:0;">ของที่ได้เหมือนกันทุกชุด — ลูกค้าเห็นในเมนู และพิมพ์ลงใบครัว · ของที่ให้ลูกค้าเลือก ให้ใส่ใน “ตัวเลือกสินค้า” ด้านล่าง</div>
+        <div class="opt-chips-edit" id="incList"></div>
+        <div class="add-choice-row">
+          <input class="choice-input" id="inc-label" placeholder="เช่น ไข่ดาว" maxlength="60" onkeydown="if(event.key==='Enter'){event.preventDefault();addInc();}">
+          <button class="add-choice-btn" onclick="addInc()">+ เพิ่ม</button>
+        </div>
+      </div>
+    </div>
+
     <!-- OPTIONS BUILDER -->
     <div class="form-group">
       <label class="form-label">ตัวเลือกสินค้า</label>
@@ -589,7 +602,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js?v=2';
 import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=5';
 import { watchOrders } from './orders-live.js?v=1';
-import { gloss } from './i18n.js?v=1';
+import { gloss, includesOf } from './i18n.js?v=2';
 import { mountSoundButton, watchCalls, watchNewOrders } from './alerts.js?v=11';
 import { getDatabase, ref, onValue, set, update, remove, push, get, query, orderByChild, startAt, endAt, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -780,6 +793,7 @@ document.getElementById('catDelOverlay').addEventListener('click',e=>{ if(e.targ
 let menuData = {};
 let editId = null;
 let optGroups = [];
+let includes = [];          // ของในชุด (ชุดเซ็ต)
 let allOrders = {};
 
 // load PromptPay setting
@@ -1433,7 +1447,8 @@ function renderMenuList(){
   const items = Object.entries(menuData);
   if(!items.length){ list.innerHTML='<div class="empty">ยังไม่มีเมนู กด "+ เพิ่มเมนู" ได้เลยครับ</div>'; return; }
   list.innerHTML = items.map(([id,item])=>{
-    const opts = item.options ? Object.values(item.options).map(g=>g.label).join(', ') : '';
+    const opts = item.options ? Object.values(item.options).map(g=>(/^opt\d+$/.test(g.label||'')?'':g.label||'')+(g.required?' (ต้องเลือก)':'')).filter(Boolean).join(', ') : '';
+    const inc = includesOf(item).map(x=>x.label).join(', ');
     const img = item.image
       ? `<img class="item-img" src="${esc(imgUrl(item.image))}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
       : `<div class="item-img">${catEmojiOf(item.category)}</div>`;
@@ -1443,6 +1458,7 @@ function renderMenuList(){
         <div class="item-name">${esc(item.name)}</div>
         <div class="item-cat">${esc(catLabelOf(item.category))}</div>
         <div class="item-price">฿${esc(item.price)}</div>
+        ${inc?`<div class="item-opts">ในชุด: ${esc(inc)}</div>`:''}
         ${opts?`<div class="item-opts">ตัวเลือก: ${esc(opts)}</div>`:''}
       </div>
       <div class="item-actions">
@@ -1456,7 +1472,7 @@ function renderMenuList(){
 
 window.openAddModal = function(){
   editId=null;
-  optGroups=[];
+  optGroups=[]; includes=[]; renderInc();
   document.getElementById('modalTitle').textContent='เพิ่มเมนู';
   document.getElementById('f-name').value='';
   document.getElementById('f-desc').value='';
@@ -1478,6 +1494,7 @@ window.openEdit = function(id){
   setTr('f-name', item, 'name'); setTr('f-desc', item, 'desc'); fillTrHints();
   fillCatSelect(item.category);
   document.getElementById('f-image').value=imgUrl(item.image);
+  includes = includesOf(item).map(x=>({label:x.label, label_en:x.label_en||'', label_ms:x.label_ms||''})); renderInc();
   // load options
   optGroups = item.options ? Object.entries(item.options).map(([k,g])=>({
     key:k, label:/^opt\d+$/.test(g.label||'')?'':(g.label||''), label_en:g.label_en||'', label_ms:g.label_ms||'', required:g.required||false,
@@ -1493,6 +1510,22 @@ window.openEdit = function(id){
 window.closeModal = function(){
   document.getElementById('editOverlay').classList.remove('open');
 };
+
+function renderInc(){
+  document.getElementById('inc-label').value='';
+  document.getElementById('incList').innerHTML = includes.map((c,i)=>`
+    <div class="choice-tr"><b>${esc(c.label)}</b>
+      ${TR.map(([l,n])=>`<input class="choice-input" value="${esc(c['label_'+l]||'')}" aria-label="${esc(c.label)} ภาษา${n}" placeholder="${esc(trHint(c.label,l,n))}" oninput="setIncTr(${i},'${l}',this.value)">`).join('')}
+      <button class="del-chip" onclick="deleteInc(${i})">✕</button>
+    </div>`).join('');
+}
+window.setIncTr = function(i,l,v){ if(includes[i]) includes[i]['label_'+l] = v.trim(); };
+window.addInc = function(){                              // พิมพ์หลายอย่างคั่นด้วย , ได้
+  document.getElementById('inc-label').value.split(',').map(s=>s.trim()).filter(Boolean).forEach(label=>includes.push({label}));
+  renderInc();
+};
+window.deleteInc = function(i){ includes.splice(i,1); renderInc(); };
+window.setGroupReq = function(i,v){ if(optGroups[i]) optGroups[i].required = v; };
 
 window.setGroupLabel = function(i,v){ if(optGroups[i]) optGroups[i].label = v; };
 
@@ -1530,6 +1563,7 @@ function renderOptGroups(){
     <div class="opt-group-item">
       <div class="opt-group-head">
         <input class="choice-input" style="font-weight:600;" value="${esc(g.label)}" placeholder="ชื่อกลุ่ม เช่น ความหวาน" oninput="setGroupLabel(${gi},this.value)">
+        <label style="display:flex;align-items:center;gap:5px;font-size:.78rem;font-weight:600;white-space:nowrap;margin:0 8px;cursor:pointer;"><input type="checkbox" ${g.required?'checked':''} onchange="setGroupReq(${gi},this.checked)"> ต้องเลือก</label>
         <button class="del-group" onclick="deleteOptGroup(${gi})">ลบ</button>
       </div>
       <div class="tr-row" style="margin:0 0 8px;">${TR.map(([l,n])=>`<input class="choice-input" value="${esc(g['label_'+l]||'')}" aria-label="ชื่อกลุ่มภาษา${n}" placeholder="${esc(trHint(g.label,l,n))}" oninput="setGroupTr(${gi},'${l}',this.value)">`).join('')}</div>
@@ -1553,6 +1587,12 @@ window.saveItem = async function(){
   const price=parseInt(document.getElementById('f-price').value);
   if(!name||isNaN(price)){alert('กรุณากรอกชื่อและราคาครับ');return;}
   if(!document.getElementById('f-cat').value){alert('กรุณาเลือกหมวดหมู่ก่อนครับ (เพิ่มหมวดได้ที่ส่วน หมวดหมู่สินค้า)');return;}
+  addInc();                                              // เผื่อพิมพ์ของในชุดไว้แต่ยังไม่ได้กด "เพิ่ม"
+  const noChoice = optGroups.find(g=>g.required && !g.choices.length);
+  if(noChoice){alert(`กลุ่ม "${noChoice.label||'ตัวเลือก'}" ตั้งเป็น "ต้องเลือก" แต่ยังไม่มีตัวเลือกครับ`);return;}
+  // ชื่อรายการในออเดอร์ยาวได้ไม่เกิน 500 ตัวอักษร (กฎ Firebase) — กันไว้ก่อนลูกค้าสั่งไม่ผ่าน (หมายเหตุ 100 + เครื่องหมาย)
+  const longest = name.length + includes.reduce((s,c)=>s+c.label.length+2,0) + optGroups.reduce((s,g)=>s+Math.max(0,...g.choices.map(c=>c.label.length+8)),0) + 115;
+  if(longest>500){alert('ชื่อเมนู ของในชุด และตัวเลือกรวมกันยาวเกินไป กรุณาย่อให้สั้นลงครับ');return;}
   const data={
     name, price, ...getTr('f-name','name'), ...getTr('f-desc','desc'),
     desc:document.getElementById('f-desc').value.trim(),
@@ -1560,14 +1600,17 @@ window.saveItem = async function(){
     image:document.getElementById('f-image').value.trim(),
     soldOut:editId?menuData[editId]?.soldOut||false:false
   };
-  // build options
+  data.includes = includes.length ? includes.map(c=>({label:c.label, label_en:c.label_en||null, label_ms:c.label_ms||null})) : null;
+  // build options (คีย์ใหม่ต้องไม่ซ้ำกับของเดิม ไม่งั้นจะทับกัน)
+  const freeKey = (list,p,i)=>{ while(list.some(x=>x.key===p+i)) i++; return p+i; };
+  data.options=null;                                     // ลบกลุ่มออกหมด = ลบจากเมนูจริง
   if(optGroups.length){
     data.options={};
     optGroups.forEach((g,i)=>{
-      const key=g.key||`opt${i}`;
+      const key=g.key||(g.key=freeKey(optGroups,'opt',i));
       data.options[key]={label:g.label, required:g.required, choices:{}, label_en:g.label_en||null, label_ms:g.label_ms||null};
       g.choices.forEach((c,j)=>{
-        const ck=c.key||`c${j}`;
+        const ck=c.key||(c.key=freeKey(g.choices,'c',j));
         data.options[key].choices[ck]=(c.extra||c.label_en||c.label_ms)?{label:c.label, extra:c.extra||null, label_en:c.label_en||null, label_ms:c.label_ms||null}:c.label;
       });
     });

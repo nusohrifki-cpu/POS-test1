@@ -73,6 +73,11 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .opt-group{margin-bottom:18px;}
 .opt-title{font-size:.72rem;font-weight:600;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
 .opt-hint{font-size:.64rem;font-weight:400;letter-spacing:0;text-transform:none;color:#6f6a5f;}
+.opt-hint.must{color:#b45309;font-weight:600;}
+.opt-group.miss{border:1.5px solid #dc2626;border-radius:14px;padding:10px 12px;}
+.opt-group.miss .opt-hint{color:#dc2626;}
+.inc{font-size:.8rem;margin:2px 0 8px;line-height:1.5;}
+.card-inc{font-size:.7rem;line-height:1.45;margin-bottom:6px;}
 .opt-chips{display:flex;flex-wrap:wrap;gap:7px;}
 .opt-chip{background:var(--bg);border:1.5px solid var(--border);border-radius:20px;padding:6px 14px;font-family:'Noto Sans Thai',sans-serif;font-size:.78rem;font-weight:500;color:var(--text);cursor:pointer;transition:all .15s;}
 .opt-chip.sel{background:var(--brand);border-color:var(--brand);color:#fff;}
@@ -374,7 +379,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 import { promoState, bestPromo, nearestHint, describePromo, promoLabel, isManual } from './promo.js?v=5';
-import { LANGS, isLang, localeOf, t, statusText, pickText, groupText, translateItemName } from './i18n.js?v=1';
+import { LANGS, isLang, localeOf, t, statusText, pickText, groupText, translateItemName, includesOf } from './i18n.js?v=2';
 
 const firebaseConfig = SHOP.firebase;
 const app = initializeApp(firebaseConfig);
@@ -653,6 +658,8 @@ window.filterCat = function(cat, btn){
   renderMenu();
 };
 
+// ของในชุด (ชุดเซ็ต) ตามภาษาที่แสดง
+const incText = item => includesOf(item).map(x=>pickText(x,'label',lang)).join(' · ');
 function renderMenu(){
   const wrap = document.getElementById('menu');
   const items = Object.entries(menuData).map(([id,v])=>({id,...v}))
@@ -677,6 +684,7 @@ function renderMenu(){
         <div class="card-body">
           <div class="card-name">${esc(pickText(item,'name',lang))}</div>
           <div class="card-desc">${esc(pickText(item,'desc',lang))}</div>
+          ${incText(item)?`<div class="card-inc"><b>${T('inSet')}</b> ${esc(incText(item))}</div>`:''}
           <div class="card-foot">
             <div class="price">฿${item.price}<small> ${T('baht')}</small></div>
             ${!item.soldOut
@@ -690,6 +698,10 @@ function renderMenu(){
   wrap.innerHTML = html || `<div class="state"><div class="ico">🍽️</div><div>${T('noMenu')}</div></div>`;
 }
 
+// กลุ่มที่ตั้ง "ต้องเลือก" แต่ลูกค้ายังไม่ได้เลือก
+let showMissing = false;
+const missingGroups = () => Object.entries((pendingItem && pendingItem.options)||{})
+  .filter(([k,g])=>g.required && g.choices && Object.keys(g.choices).length && !pendingSelections[k]).map(([k])=>k);
 window.openOptions = function(itemId){
   const item = menuData[itemId];
   if(!item) return;
@@ -698,7 +710,8 @@ window.openOptions = function(itemId){
   pendingQty = 1;
   pendingNote = '';
 
-  // ตัวเลือกทุกกลุ่ม "ไม่บังคับ" — เริ่มต้นไม่เลือกอะไรไว้ ลูกค้าจะเลือกหรือข้ามก็ได้
+  showMissing = false;
+  // เริ่มต้นไม่เลือกอะไรไว้ — กลุ่มที่ไม่ได้ตั้ง "ต้องเลือก" ลูกค้าข้ามได้
 
   renderOptionsModal();
   document.getElementById('optModal').classList.add('open');
@@ -731,8 +744,9 @@ function renderOptionsModal(keepNote){
   if(item.options){
     Object.entries(item.options).forEach(([gKey,g])=>{
       const sel = pendingSelections[gKey];
-      optsHtml += `<div class="opt-group">
-        <div class="opt-title">${esc(groupText(g,lang))}<span class="opt-hint">${T('optional')}</span></div>
+      const must = g.required && g.choices;
+      optsHtml += `<div class="opt-group${showMissing && missingGroups().includes(gKey)?' miss':''}" data-g="${esc(gKey)}">
+        <div class="opt-title">${esc(groupText(g,lang))}<span class="opt-hint${must?' must':''}">${T(must?'mustPick':'optional')}</span></div>
         <div class="opt-chips">`;
       if(g.choices){
         Object.entries(g.choices).forEach(([cKey,c])=>{
@@ -752,6 +766,7 @@ function renderOptionsModal(keepNote){
     ${img}
     <div class="modal-name">${esc(pickText(item,'name',lang))}</div>
     <div class="modal-desc">${esc(pickText(item,'desc',lang))}</div>
+    ${incText(item)?`<div class="inc"><b>${T('inSet')}</b> ${esc(incText(item))}</div>`:''}
     <div class="modal-price">฿${unitPrice}</div>
     ${optsHtml}
     <div class="opt-group">
@@ -764,6 +779,7 @@ function renderOptionsModal(keepNote){
     </div>
     <div class="note-lbl" style="margin-top:4px;">${T('note')}</div>
     <textarea class="note-input" id="noteInput" rows="2" maxlength="100" placeholder="${T('notePh')}"></textarea>
+    ${showMissing && missingGroups().length ? `<div role="alert" style="color:#dc2626;font-size:.8rem;font-weight:600;margin-bottom:8px;">${esc(T('pickFirst',{g:missingGroups().map(k=>groupText(item.options[k],lang)).join(', ')}))}</div>` : ''}
     <div class="modal-actions">
       <button class="btn-cancel" onclick="closeOptModal()">${T('cancel')}</button>
       <button class="btn-add" onclick="confirmAdd()">${T('addCart',{n:totalPrice})}</button>
@@ -790,6 +806,12 @@ window.closeOptModal = function(){
 window.confirmAdd = function(){
   if(!pendingItem) return;
   const item = pendingItem;
+  const miss = missingGroups();
+  if(miss.length){
+    showMissing = true; renderOptionsModal(true);
+    const el = document.querySelector(`.opt-group[data-g="${CSS.escape(miss[0])}"]`); if(el) el.scrollIntoView({behavior:'smooth',block:'center'});
+    return;
+  }
   const note = (document.getElementById('noteInput')?.value||'').trim().slice(0,100);
 
   // calc total
@@ -871,6 +893,7 @@ function renderCartItems(){
     <div class="ci">
       <div style="flex:1">
         <div class="ci-name">${esc(pickText(c.item,'name',lang))}</div>
+        ${incText(c.item)?`<div class="ci-opts">${esc(incText(c.item))}</div>`:''}
         ${c.optLabels.length?`<div class="ci-opts">${esc(optLabelsShown(c).join(' · '))}</div>`:''}
         ${c.note?`<div class="ci-note">📝 ${esc(c.note)}</div>`:''}
         <div class="ci-price">฿${c.lineTotal} × ${c.qty} = ฿${c.lineTotal*c.qty}</div>
@@ -914,7 +937,7 @@ window.placeOrder = async function(){
   btn.textContent=T('sending');btn.disabled=true;
   try{
     const items = cart.map(c=>{
-      const opts = c.optLabels.join(', ');
+      const opts = [...includesOf(c.item).map(x=>x.label), ...c.optLabels].join(', ');   // ของในชุดไปกับออเดอร์ ครัวจึงเห็นครบ
       const note = c.note;
       let name = c.item.name;                          // ภาษาไทยเสมอ — ครัวเห็นข้อความนี้
       if(opts) name += ` (${opts})`;

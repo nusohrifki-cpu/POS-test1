@@ -40,7 +40,7 @@ const TEXT = {
     promo:'โปรโมชั่น', promosUsable:'โปรโมชั่นที่ใช้ได้', tellStaff:'แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล',
     promosToday:'โปรโมชั่นวันนี้', nItems:'{n} รายการ', staffTag:'พนักงานกดให้ ไม่ลดในตะกร้า', morePromos:'และอีก {n} โปรโมชั่น',
     beforeDisc:'รวมก่อนลด', hint:'🎉 สั่งอีก ฿{g} รับส่วนลด ฿{d} จากโปร “{p}”',
-    soldOut:'หมด', baht:'บาท', noMenu:'ไม่มีเมนู', options:'ตัวเลือก', optional:'ไม่บังคับ · แตะซ้ำเพื่อยกเลิก',
+    soldOut:'หมด', baht:'บาท', noMenu:'ไม่มีเมนู', options:'ตัวเลือก', mustPick:'ต้องเลือก 1 อย่าง', pickFirst:'กรุณาเลือก: {g}', inSet:'ในชุดมี', optional:'ไม่บังคับ · แตะซ้ำเพื่อยกเลิก',
     qty:'จำนวน', note:'หมายเหตุ', notePh:'ระบุรายละเอียดเพิ่มเติม (ถ้ามี)', cancel:'ยกเลิก', addCart:'เพิ่มลงตะกร้า ฿{n}',
     needQr:'กรุณาสแกน QR Code ที่โต๊ะ (หรือ QR สั่งกลับบ้าน) ก่อนสั่งอาหารครับ',
     promoChanged:'โปรโมชั่นมีการเปลี่ยนแปลง ยอดสุทธิตอนนี้ ฿{n}\nกรุณาตรวจสอบแล้วกดสั่งอาหารอีกครั้งครับ', orderFail:'เกิดข้อผิดพลาด กรุณาลองใหม่ครับ',
@@ -74,7 +74,7 @@ const TEXT = {
     promo:'Promotion', promosUsable:'Available promotions', tellStaff:'tell our staff when paying so they can check and apply the discount',
     promosToday:'Today’s promotions', nItems:'{n} available', staffTag:'Applied by staff, not in the cart', morePromos:'and {n} more promotion(s)',
     beforeDisc:'Subtotal', hint:'🎉 Spend ฿{g} more to get ฿{d} off with “{p}”',
-    soldOut:'Sold out', baht:'baht', noMenu:'No items', options:'Options', optional:'Optional · tap again to remove',
+    soldOut:'Sold out', baht:'baht', noMenu:'No items', options:'Options', mustPick:'Required · choose 1', pickFirst:'Please choose: {g}', inSet:'Includes', optional:'Optional · tap again to remove',
     qty:'Quantity', note:'Note', notePh:'Any special request (optional)', cancel:'Cancel', addCart:'Add to cart ฿{n}',
     needQr:'Please scan the QR code on your table (or the takeaway QR) before ordering.',
     promoChanged:'A promotion has changed. Your net total is now ฿{n}.\nPlease check and place the order again.', orderFail:'Something went wrong. Please try again.',
@@ -107,7 +107,7 @@ const TEXT = {
     promo:'Promosi', promosUsable:'Promosi yang tersedia', tellStaff:'beritahu staf semasa membayar supaya diskaun boleh disemak dan diberikan',
     promosToday:'Promosi hari ini', nItems:'{n} promosi', staffTag:'Diberikan oleh staf, bukan dalam troli', morePromos:'dan {n} promosi lagi',
     beforeDisc:'Jumlah sebelum diskaun', hint:'🎉 Belanja ฿{g} lagi untuk diskaun ฿{d} dengan “{p}”',
-    soldOut:'Habis', baht:'baht', noMenu:'Tiada menu', options:'Pilihan', optional:'Tidak wajib · tekan lagi untuk batal',
+    soldOut:'Habis', baht:'baht', noMenu:'Tiada menu', options:'Pilihan', mustPick:'Wajib · pilih 1', pickFirst:'Sila pilih: {g}', inSet:'Termasuk', optional:'Tidak wajib · tekan lagi untuk batal',
     qty:'Kuantiti', note:'Nota', notePh:'Permintaan khas (jika ada)', cancel:'Batal', addCart:'Tambah ke troli ฿{n}',
     needQr:'Sila imbas kod QR di meja (atau QR bungkus) sebelum memesan.',
     promoChanged:'Promosi telah berubah. Jumlah bersih sekarang ฿{n}.\nSila semak dan hantar pesanan sekali lagi.', orderFail:'Ralat berlaku. Sila cuba lagi.',
@@ -140,6 +140,9 @@ const GLOSSARY = {
   'ไข่เจียว':['Omelette','Telur Dadar'], 'ไข่ดาว':['Fried Egg','Telur Mata'],
   'ความหวาน':['Sweetness','Tahap Manis'], 'หวานน้อย':['Less Sweet','Kurang Manis'], 'หวานปกติ':['Normal Sweet','Manis Biasa'], 'ไม่หวาน':['No Sugar','Tanpa Gula'],
   'ความเผ็ด':['Spiciness','Tahap Pedas'], 'ไม่เผ็ด':['Not Spicy','Tidak Pedas'], 'เผ็ดน้อย':['Mild','Kurang Pedas'], 'เผ็ดมาก':['Very Spicy','Sangat Pedas'],
+  // ชุดเซ็ต
+  'ชุดเซ็ต':['Set Meals','Set Hidangan'], 'เลือกข้าว':['Choose a rice dish','Pilih nasi'], 'เลือกเครื่องดื่ม':['Choose a drink','Pilih minuman'], 'เลือกกับข้าว':['Choose a dish','Pilih lauk'],
+  'น้ำเปล่า':['Water','Air Kosong'], 'ซุป':['Soup','Sup'], 'ข้าวสวย':['Steamed Rice','Nasi Putih'], 'ชาไทย':['Thai Tea','Teh Thai'],
   'ร้อน':['Hot','Panas'], 'เย็น':['Iced','Ais'], 'ปั่น':['Blended','Kisar'], 'พิเศษ':['Large','Besar']
 };
 export function gloss(text, lang){
@@ -158,6 +161,9 @@ export function groupText(group, lang){
   const l = String((group && group.label) || '').trim();
   return !l || /^opt\d+$/.test(l) ? t(lang, 'options') : pickText(group, 'label', lang);
 }
+
+// ของที่ได้ทุกชุด (เมนูชุดเซ็ต) เก็บที่ menu/<id>/includes = [{label, label_en, label_ms}]
+export const includesOf = item => Object.values((item && item.includes) || {}).filter(x => x && x.label);
 
 // ชื่อรายการในออเดอร์: "เมนู (ตัวเลือก, ตัวเลือก +10) [หมายเหตุ] x2" -> {base, opts, note, qty}
 export function parseItemName(full, menuNames){
@@ -184,6 +190,7 @@ export function translateItemName(full, menu, lang){
   const same = list.filter(m => m.name === p.base);
   const item = same.find(m => m['name_'+lang]) || same[0] || {name:p.base};
   const labels = new Map();
+  same.forEach(m => includesOf(m).forEach(x => labels.set(x.label, pickText(x, 'label', lang))));
   same.forEach(m => Object.values(m.options || {}).forEach(g => Object.values((g && g.choices) || {}).forEach(c => {
     const c2 = typeof c === 'object' ? c : {label:c}, tr = pickText(c2, 'label', lang);
     if(c2.label && (!labels.has(c2.label) || tr !== c2.label)) labels.set(c2.label, tr);

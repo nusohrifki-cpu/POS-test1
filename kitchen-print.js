@@ -6,7 +6,7 @@
 //   'rawbt' = แอป RawBT บน Android
 //   'ble'   = ต่อเครื่องพิมพ์บลูทูธโดยตรง พิมพ์เองไม่ต้องแตะ (iPhone/iPad ต้องเปิดด้วย Bluefy) — ดู ble-print.js
 //   'ios'   = แอป Bluetooth Print บน iPhone/iPad — iOS ไม่ยอมให้เว็บสั่งพิมพ์เอง จึงเตรียมใบไว้ให้แตะครั้งเดียว
-import { parseItemName, wrapText as wrap } from './i18n.js?v=1';
+import { parseItemName, wrapText as wrap } from './i18n.js?v=2';
 import { bleRemembers, bleSupported, bleReady, bleName, bleConnect, blePrint, onBleChange, getSpeed, setSpeed, NEED_BROWSER } from './ble-print.js?v=3';
 
 const K = window.SHOP.key + '.kprint';
@@ -53,7 +53,7 @@ export async function drawTicket(o, paper, scale){
       const q = p.qty + 'x'; font(32, true);
       const x = P + Math.max(52, c.measureText(q).width + 12);
       c.fillText(q, P, y); text(p.base, 32, true, x);
-      if(p.opts) text('+ ' + p.opts, 27, false, x);
+      p.opts.split(', ').filter(Boolean).forEach(s => text('- ' + s, 27, false, x));   // ของในชุด/ตัวเลือก บรรทัดละอย่าง
       if(p.note) text('** ' + p.note, 27, true, x);
       y += 8;
     });
