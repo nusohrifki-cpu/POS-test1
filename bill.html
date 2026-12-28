@@ -55,7 +55,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .sum-row{display:flex;justify-content:space-between;font-size:.83rem;color:var(--muted);padding:3px 0;}
 .sum-total{display:flex;justify-content:space-between;font-size:1.05rem;font-weight:700;padding-top:10px;border-top:1px solid var(--border);margin-top:8px;}
 .sum-total span:last-child{color:var(--brand);}
-.b-actions{padding:14px 22px 22px;display:flex;gap:10px;}
+.b-actions{padding:14px 22px 22px;display:flex;flex-wrap:wrap;gap:10px;}
+.b-actions .act-btn{min-width:40%;}
 .act-btn{flex:1;border:none;border-radius:14px;padding:13px;font-family:'Noto Sans Thai',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;}
 .btn-paid{background:var(--green);color:#fff;}
 .btn-print{background:var(--bg);color:var(--text);border:1.5px solid var(--border);}
@@ -179,6 +180,7 @@ import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
 import { promoState, isManual, allocateManual, headline, promoLabel } from './promo.js?v=5';
 import { LANGS, localeOf, t, translateItemName, wrapText } from './i18n.js?v=1';
 import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=10';
+import { bleSupported, bleReady, bleConnect, blePrint } from './ble-print.js?v=1';
 import { watchOrders } from './orders-live.js?v=1';
 import { getDatabase, ref, onValue, update, get, set, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -412,7 +414,8 @@ window.openBill = async function(){
     <div class="sum-total"><span>${R('r_grand')}</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
   <div class="b-actions">
-    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์ใบเสร็จ</button>
+    ${bleSupported() ? '<button class="act-btn bt-btn" id="bleBtn" onclick="blePrintBill()">📶 พิมพ์ใบเสร็จ (บลูทูธตรง)</button>' : ''}
+    <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์${bleSupported() ? 'ผ่านแอป' : 'ใบเสร็จ'}</button>
     ${/Android/i.test(navigator.userAgent) ? '<button class="act-btn bt-btn" onclick="rawbtPrint()">🤖 พิมพ์ผ่าน RawBT (Android)</button>' : ''}
     <button class="act-btn btn-paid" onclick="markPaid(${grandTotal})">✓ ชำระแล้ว</button>
   </div>
@@ -648,6 +651,25 @@ window.rawbtPrint = async function(){
     if(note){ note.innerHTML='เปิดแอป RawBT… ถ้าไม่เปิดเอง <a id="rawbtLink">แตะที่นี่</a>'; document.getElementById('rawbtLink').href=link; }
     window.location.href=link;
   }catch(e){ if(note) note.textContent='ส่งไป RawBT ไม่สำเร็จ: '+e.message; }
+};
+
+// ---- พิมพ์ตรงผ่านบลูทูธ: ครั้งแรกเลือกเครื่องพิมพ์ก่อน จากนั้นพิมพ์ได้เลย ----
+window.blePrintBill = async function(){
+  const note=document.getElementById('btNote'), btn=document.getElementById('bleBtn');
+  const say=t=>{ if(note) note.textContent=t; };
+  if(btn) btn.disabled=true;
+  try{
+    if(!bleReady()){ say('กำลังเชื่อมต่อเครื่องพิมพ์…'); await bleConnect(); }      // ต้องเรียกก่อน await อื่น (เบราว์เซอร์ต้องการการแตะ)
+    say('กำลังพิมพ์…');
+    const lines=await buildImageLines();
+    if(!lines) say('ไม่พบออเดอร์ที่จะพิมพ์');
+    else{
+      const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src=lines[0].path; });
+      const cv=document.createElement('canvas'); cv.width=img.width; cv.height=img.height; cv.getContext('2d').drawImage(img,0,0);
+      await blePrint(cv,1); say('พิมพ์แล้ว ✓');
+    }
+  }catch(e){ say('พิมพ์ไม่สำเร็จ: '+e.message); }
+  if(btn) btn.disabled=false;
 };
 
 window.btPrint = async function(mode){
