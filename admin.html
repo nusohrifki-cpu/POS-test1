@@ -1590,9 +1590,7 @@ window.saveItem = async function(){
   addInc();                                              // เผื่อพิมพ์ของในชุดไว้แต่ยังไม่ได้กด "เพิ่ม"
   const noChoice = optGroups.find(g=>g.required && !g.choices.length);
   if(noChoice){alert(`กลุ่ม "${noChoice.label||'ตัวเลือก'}" ตั้งเป็น "ต้องเลือก" แต่ยังไม่มีตัวเลือกครับ`);return;}
-  // ชื่อรายการในออเดอร์ยาวได้ไม่เกิน 500 ตัวอักษร (กฎ Firebase) — กันไว้ก่อนลูกค้าสั่งไม่ผ่าน (หมายเหตุ 100 + เครื่องหมาย)
-  const longest = name.length + includes.reduce((s,c)=>s+c.label.length+2,0) + optGroups.reduce((s,g)=>s+Math.max(0,...g.choices.map(c=>c.label.length+8)),0) + 115;
-  if(longest>500){alert('ชื่อเมนู ของในชุด และตัวเลือกรวมกันยาวเกินไป กรุณาย่อให้สั้นลงครับ');return;}
+  if(nameTooLong(name,includes,optGroups)){alert('ชื่อเมนู ของในชุด และตัวเลือกรวมกันยาวเกินไป กรุณาย่อให้สั้นลงครับ');return;}
   const data={
     name, price, ...getTr('f-name','name'), ...getTr('f-desc','desc'),
     desc:document.getElementById('f-desc').value.trim(),
@@ -1719,8 +1717,22 @@ function parseDelimited(text){
 const COLS = {
   name:['name','ชื่อ','ชื่อเมนู','เมนู'], price:['price','ราคา'], category:['category','หมวดหมู่','หมวด'],
   desc:['desc','description','คำอธิบาย','รายละเอียด'], image:['image','รูปภาพ','รูป','image url','url'],
-  name_en:['name_en'], name_ms:['name_ms'], desc_en:['desc_en'], desc_ms:['desc_ms']
+  name_en:['name_en','ชื่ออังกฤษ'], name_ms:['name_ms','ชื่อมลายู'], desc_en:['desc_en','คำอธิบายอังกฤษ'], desc_ms:['desc_ms','คำอธิบายมลายู'],
+  includes:['includes','ของในชุด']
 };
+// ชุดเซ็ตในไฟล์: "ของในชุด" คั่นด้วย , · กลุ่ม 1-3 มีคอลัมน์ กลุ่มที่ N / ตัวเลือกที่ N (เช่น "ชามะนาว, กาแฟ +10") / ต้องเลือก N (เว้นว่าง = ใช่)
+const splitList = v => String(v==null?'':v).split(/[,\n]/).map(s=>s.trim()).filter(Boolean);
+function parseGroups(r){
+  const out=[];
+  for(let n=1;n<=3;n++){
+    const label=String(pick(r,['กลุ่มที่ '+n,'group'+n])).trim();
+    const choices=splitList(pick(r,['ตัวเลือกที่ '+n,'choices'+n])).map(s=>{ const m=/^(.*?)\s*\+\s*(\d+)\s*(?:฿|บาท)?$/.exec(s); return m&&m[1] ? {label:m[1], extra:Number(m[2])} : {label:s, extra:0}; });
+    if(label||choices.length) out.push({label, choices, required:!/^(ไม่|no|n$|0|false)/i.test(String(pick(r,['ต้องเลือก '+n,'required'+n])).trim())});
+  }
+  return out;
+}
+// ชื่อรายการในออเดอร์ยาวได้ไม่เกิน 500 ตัวอักษร (กฎ Firebase) — กันไว้ก่อนลูกค้าสั่งไม่ผ่าน (หมายเหตุ 100 + เครื่องหมาย)
+const nameTooLong = (name,inc,groups) => name.length + inc.reduce((s,c)=>s+c.label.length+2,0) + groups.reduce((s,g)=>s+Math.max(0,...g.choices.map(c=>c.label.length+8)),0) + 115 > 500;
 const normKey = k => String(k==null?'':k).replace(/^\uFEFF/,'').trim().toLowerCase();
 const pick = (rec,names) => { for(const n of names){ if(rec[n]!==undefined && String(rec[n]).trim()!=='') return rec[n]; } return ''; };
 const hasCol = (keys,names) => names.some(n=>keys.includes(n));
@@ -1740,9 +1752,11 @@ window.handleFile = async function(file){
     }
     if(!window.XLSX){ parseRows([], {source:'Excel (.xlsx)', fatal:'โหลดตัวอ่านไฟล์ Excel ไม่ได้ กรุณาต่ออินเทอร์เน็ต หรือใช้ไฟล์ CSV แทน'}); return; }
     const wb = XLSX.read(buf, {type:'array'});
-    const raw = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {defval:''});
-    const recs = raw.map(r=>{ const o={}; Object.keys(r).forEach(k=>{ o[normKey(k)] = r[k]; }); return o; });
-    parseRows(recs, {source:'Excel (.xlsx)'});
+    // อ่านทุกชีตที่มีคอลัมน์ชื่อและราคา (เช่น เมนู + ชุดเซ็ต) ชีตอื่นอย่าง "วิธีใช้" ข้ามไป
+    const sheets = wb.SheetNames.map(n=>({n, recs:XLSX.utils.sheet_to_json(wb.Sheets[n], {defval:''}).map(r=>{ const o={}; Object.keys(r).forEach(k=>{ o[normKey(k)] = r[k]; }); return o; })}));
+    const good = sheets.filter(s=>s.recs.length && hasCol(Object.keys(s.recs[0]),COLS.name) && hasCol(Object.keys(s.recs[0]),COLS.price));
+    const use = good.length ? good : sheets.slice(0,1);
+    parseRows(use.flatMap(s=>s.recs), {source:'Excel (.xlsx) · ชีต '+use.map(s=>s.n).join(', ')});
   } else {
     const {text, enc} = decodeBuffer(buf);
     const {rows, delim} = parseDelimited(text);
@@ -1765,6 +1779,7 @@ function resolveCat(raw){
 const isGarbled = v => /\uFFFD/.test(v) || /\?{2,}/.test(v);   // ภาษาไทยที่ถูกบันทึกผิดรูปแบบจะกลายเป็น ? หรือ �
 function parseRows(records, info){
   info = info || {};
+  records = records.filter(r=>Object.values(r).some(v=>String(v).trim()!=='') && !/^ตัวอย่าง\s*:/.test(String(pick(r,COLS.name)).trim()));   // แถวว่าง / แถวตัวอย่างในแม่แบบ
   const keys = records.length ? Object.keys(records[0]) : (info.keys || []);
   const note = document.getElementById('importNotice');
   const box = (cls,html)=>`<div class="imp-note ${cls}">${html}</div>`;
@@ -1783,6 +1798,8 @@ function parseRows(records, info){
     return;
   }
 
+  const byName = {}; Object.entries(menuData).forEach(([id,m])=>{ const k=String(m.name||'').trim(); (byName[k]=byName[k]||[]).push(id); });
+  const seen = new Set();
   parsedRows = records.map(r=>{
     const name = String(pick(r,COLS.name)).trim();
     const price = parseFloat(String(pick(r,COLS.price)).replace(/[฿,\s]/g,''));
@@ -1791,11 +1808,15 @@ function parseRows(records, info){
     const desc = String(pick(r,COLS.desc)).trim();
     let image = String(pick(r,COLS.image)).trim();
     if(/\/$/.test(image)) image = '';                        // ลิงก์ที่ลงท้ายด้วย / เป็นโฟลเดอร์ ไม่ใช่ไฟล์รูป
+    if(/^[^\/:]+\.(jpe?g|png|webp|gif)$/i.test(image)) image = 'image/'+image;   // ใส่แค่ชื่อไฟล์ = รูปในโฟลเดอร์ image/
+    const inc = splitList(pick(r,COLS.includes)).map(label=>({label})), groups = parseGroups(r);
+    const ids = byName[name]||[], dup = !!name && seen.has(name); seen.add(name);
+    const setErr = ids.length>1 ? 'มีเมนูชื่อนี้ซ้ำในระบบ' : dup ? 'ชื่อซ้ำในไฟล์' : groups.some(g=>!g.choices.length) ? 'กลุ่มไม่มีตัวเลือก' : nameTooLong(name,inc,groups) ? 'ข้อความรวมยาวเกินไป' : '';
     const bad = isGarbled(name) || isGarbled(rawCat);
-    const valid = !bad && !!name && !isNaN(price) && price>0 && !!category;
-    const reason = bad ? 'ภาษาไทยกลายเป็น ?' : !name ? 'ไม่มีชื่อ' : (isNaN(price)||price<=0) ? 'ราคาไม่ถูกต้อง' : !category ? 'ไม่พบหมวดหมู่' : 'ข้อมูลไม่ครบ';
+    const valid = !bad && !!name && !isNaN(price) && price>0 && !!category && !setErr;
+    const reason = bad ? 'ภาษาไทยกลายเป็น ?' : !name ? 'ไม่มีชื่อ' : (isNaN(price)||price<=0) ? 'ราคาไม่ถูกต้อง' : !category ? 'ไม่พบหมวดหมู่' : setErr || 'ข้อมูลไม่ครบ';
     const tr = {}; ['name_en','name_ms','desc_en','desc_ms'].forEach(k=>{ const v = String(pick(r,COLS[k])).trim(); if(v) tr[k] = v; });
-    return {name,price,category,rawCat,desc,image,valid,reason,bad,tr};
+    return {name,price,category,rawCat,desc,image,valid,reason,bad,tr,inc,groups,id:ids[0]||null};
   }).filter(r=>r.name || r.rawCat || r.desc || r.image || !isNaN(r.price));
 
   const ok = parsedRows.filter(r=>r.valid).length;
@@ -1815,17 +1836,42 @@ function parseRows(records, info){
   document.getElementById('previewBody').innerHTML = parsedRows.map((r,i)=>`
     <tr>
       <td>${i+1}</td>
-      <td>${esc(r.name)}</td>
+      <td>${esc(r.name)}${r.inc.length||r.groups.length?`<br><small style="color:var(--muted)">${esc([r.inc.length?'ในชุด: '+r.inc.map(x=>x.label).join(', '):'', ...r.groups.map(g=>`${g.label||'ตัวเลือก'}${g.required?' (ต้องเลือก)':''}: ${g.choices.map(c=>c.label+(c.extra?' +'+c.extra:'')).join(', ')}`)].filter(Boolean).join(' · '))}</small>`:''}</td>
       <td>฿${esc(isNaN(r.price)?'-':r.price)}</td>
       <td>${r.category?esc(catLabelOf(r.category)):esc(r.rawCat)}</td>
       <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(r.desc)}</td>
-      <td class="${r.valid?'row-ok':'row-err'}">${r.valid?'✓ ดี':'✗ '+esc(r.reason)}</td>
+      <td class="${r.valid?'row-ok':'row-err'}">${r.valid?(r.id?'✓ แก้ไขเมนูเดิม':'✓ เพิ่มใหม่'):'✗ '+esc(r.reason)}</td>
     </tr>`).join('');
   document.getElementById('importCount').textContent =
     `พร้อม import ${ok} รายการ${err?` · ข้ามที่มีปัญหา ${err} รายการ`:''}`;
   const btn = document.getElementById('importConfirmBtn');
   btn.textContent = `✓ Import ${ok} เมนู`; btn.disabled = ok===0;
   document.getElementById('previewWrap').style.display = 'block';
+  // เตือนรูปที่เปิดไม่ได้ (ชื่อไฟล์ผิด หรือยังไม่ได้อัปโหลด) — ไม่ขวางการนำเข้า
+  const rows = parsedRows;
+  Promise.all(rows.filter(r=>r.valid&&r.image).map(r=>new Promise(res=>{ const im=new Image(); im.onload=()=>res(''); im.onerror=()=>res(r.name+' ('+r.image.split('/').pop()+')'); setTimeout(()=>res(''),15000); im.src=imgUrl(r.image); }))).then(a=>{
+    const miss=a.filter(Boolean);
+    if(miss.length && parsedRows===rows) note.insertAdjacentHTML('beforeend', box('warn', `🖼️ เปิดรูปไม่ได้ ${miss.length} เมนู: <b>${miss.map(esc).join(', ')}</b><br>ตรวจชื่อไฟล์ (ตัวพิมพ์เล็ก/ใหญ่ต้องตรงกัน) หรืออัปโหลดรูปเข้าโฟลเดอร์ image/ ก่อน · นำเข้าเมนูก่อนได้ รูปจะขึ้นเองเมื่ออัปโหลดแล้ว`));
+  });
+}
+// ข้อมูลที่จะบันทึก — เมนูเดิม (ชื่อตรงกัน): ช่องที่เว้นว่างในไฟล์ไม่ลบของเดิม และคงคำแปลเดิมของตัวเลือกไว้
+function importData(r){
+  const old = r.id ? menuData[r.id]||{} : {}, d = {name:r.name, price:r.price, category:r.category, ...r.tr};
+  if(r.desc || !r.id) d.desc = r.desc;
+  if(r.image || !r.id) d.image = r.image;
+  if(!r.id) d.soldOut = false;
+  const trOf = (list,label) => { const o = list.find(x=>x && typeof x==='object' && x.label===label) || {}; return {label_en:o.label_en||null, label_ms:o.label_ms||null}; };
+  if(r.inc.length) d.includes = r.inc.map(x=>({label:x.label, ...trOf(includesOf(old),x.label)}));
+  if(r.groups.length){
+    const og = Object.values(old.options||{}), oc = og.flatMap(g=>Object.values((g&&g.choices)||{}));
+    d.options = {};
+    r.groups.forEach((g,i)=>{
+      const choices = {};
+      g.choices.forEach((c,j)=>{ const t = trOf(oc,c.label); choices['c'+j] = (c.extra||t.label_en||t.label_ms) ? {label:c.label, extra:c.extra||null, ...t} : c.label; });
+      d.options['opt'+i] = {label:g.label, required:g.required, choices, ...trOf(og,g.label)};
+    });
+  }
+  return d;
 }
 
 window.confirmImport = async function(){
@@ -1835,11 +1881,8 @@ window.confirmImport = async function(){
   btn.textContent='กำลัง import...';btn.disabled=true;
   try{
     for(const r of toImport){
-      await push(ref(db,'menu'),{
-        name:r.name, price:r.price,
-        category:r.category, desc:r.desc,
-        image:r.image, soldOut:false, ...r.tr
-      });
+      if(r.id) await update(ref(db,`menu/${r.id}`), importData(r));
+      else await push(ref(db,'menu'), importData(r));
     }
     closeImport();
     showToast(`Import ${toImport.length} เมนูเรียบร้อยแล้ว ✓`);
