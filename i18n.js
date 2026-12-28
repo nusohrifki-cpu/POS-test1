@@ -129,13 +129,21 @@ export const statusText = (lang, status) => STATUS[status] ? t(lang, STATUS[stat
 const GLOSSARY = {
   // หมวดหมู่
   'กาแฟ':['Coffee','Kopi'], 'ชา':['Tea','Teh'], 'เครื่องดื่ม':['Drinks','Minuman'], 'สมูทตี้':['Smoothies','Smoothie'],
-  'อาหาร':['Food','Makanan'], 'ของหวาน':['Desserts','Pencuci mulut'],
+  'อาหาร':['Food','Makanan'], 'กับข้าว':['Main Dishes','Lauk'], 'ข้าว':['Rice','Nasi'], 'ของหวาน':['Desserts','Pencuci mulut'],
   // เมนู
   'ไมโลร้อน':['Hot Milo','Milo Panas'], 'ชาร้อน':['Hot Tea','Teh Panas'], 'ชามะนาว':['Lemon Tea','Teh Limau'],
   'ชาเขียวใส':['Green Tea, No Milk','Teh Hijau Tanpa Susu'],
   'ข้าวไก่ทอดกระเทียม':['Garlic Fried Chicken with Rice','Nasi Ayam Goreng Bawang Putih'],
   'ข้าวผัดไก่':['Chicken Fried Rice','Nasi Goreng Ayam'], 'ข้าวผัดกุ้ง':['Shrimp Fried Rice','Nasi Goreng Udang'],
   'ข้าวผัดกะเพราไก่':['Thai Basil Chicken with Rice','Nasi Ayam Pad Kra Pao'],
+  // กับข้าว (ขนาด เล็ก/ใหญ่/จาน/โถ ที่ต่อท้ายชื่อ แปลจาก SIZES ด้านล่าง)
+  'เนื้อแดดเดียวทอด':['Fried Sun-Dried Beef','Daging Jemur Goreng'], 'เนื้อแดดเดียวย่าง':['Grilled Sun-Dried Beef','Daging Jemur Bakar'],
+  'แกงส้มเนื้อย่าง':['Thai Sour Curry with Grilled Beef','Gulai Asam Thai Daging Bakar'],
+  'แกงส้มกุ้งชะอมไข่':['Thai Sour Curry with Prawns & Acacia Leaf Omelette','Gulai Asam Thai Udang & Telur Dadar Daun Cha-om'],
+  'ต้มยำกุ้งแม่น้ำ':['River Prawn Tom Yum','Tom Yam Udang Galah'], 'กุ้งแม่น้ำต้มมะขามสด':['River Prawns in Fresh Tamarind Soup','Udang Galah Masak Asam Jawa Segar'],
+  'ซุปซี่โครง':['Beef Rib Soup','Sup Tulang Rusuk Lembu'], 'ซุปหางวัว':['Oxtail Soup','Sup Ekor Lembu'],
+  'ปลากะพงทรงเครื่อง':['Sea Bass with Spicy Thai Herbs','Ikan Siakap Berempah Herba Thai'], 'ปลากะพงนึ่งมะนาว':['Steamed Sea Bass with Lime','Ikan Siakap Kukus Limau'],
+  'ปลากะพงราดพริก':['Sea Bass with Chilli Sauce','Ikan Siakap Sos Cili'], 'ข้าวเปล่า':['Steamed Rice','Nasi Putih'],
   // ตัวเลือก
   'ไข่เจียว':['Omelette','Telur Dadar'], 'ไข่ดาว':['Fried Egg','Telur Mata'],
   'ความหวาน':['Sweetness','Tahap Manis'], 'หวานน้อย':['Less Sweet','Kurang Manis'], 'หวานปกติ':['Normal Sweet','Manis Biasa'], 'ไม่หวาน':['No Sugar','Tanpa Gula'],
@@ -145,8 +153,16 @@ const GLOSSARY = {
   'น้ำเปล่า':['Water','Air Kosong'], 'ซุป':['Soup','Sup'], 'ข้าวสวย':['Steamed Rice','Nasi Putih'], 'ชาไทย':['Thai Tea','Teh Thai'],
   'ร้อน':['Hot','Panas'], 'เย็น':['Iced','Ais'], 'ปั่น':['Blended','Kisar'], 'พิเศษ':['Large','Besar']
 };
+const SIZES = {'เล็ก':['Small','Kecil'], 'กลาง':['Medium','Sederhana'], 'ใหญ่':['Large','Besar'], 'จาน':['Plate','Pinggan'], 'โถ':['Serving Bowl','Mangkuk Besar']};
+// "แกงสัม เนื้อย่าง จานใหญ๋" → คำสะกดคลาดเคลื่อนและเว้นวรรคต่างกันยังหาคำแปลเจอ
+const tidy = s => String(s||'').replace(/แกงสัม/g,'แกงส้ม').replace(/ใหญ๋/g,'ใหญ่').trim();
+function sized(text){
+  const s = tidy(text), m = /^(.+?)\s+(?:จาน)?(เล็ก|กลาง|ใหญ่|จาน|โถ)$/.exec(s);
+  const g = GLOSSARY[(m ? m[1] : s).replace(/\s+/g,'')]; if(!Array.isArray(g)) return null;
+  return m ? g.map((x,i)=>`${x} (${SIZES[m[2]][i]})`) : g;
+}
 export function gloss(text, lang){
-  const g = Object.prototype.hasOwnProperty.call(GLOSSARY, String(text||'').trim()) ? GLOSSARY[String(text).trim()] : null;
+  const g = Object.prototype.hasOwnProperty.call(GLOSSARY, String(text||'').trim()) ? GLOSSARY[String(text).trim()] : sized(text);
   return g ? (lang === 'en' ? g[0] : lang === 'ms' ? g[1] : '') : '';
 }
 
