@@ -1426,6 +1426,8 @@ onValue(ref(db,'menu'), snap=>{
   renderCatList();
 });
 
+// รูปที่เคยอยู่ใน repo เก่า (POS-test1) ย้ายมาอยู่ในโฟลเดอร์ image/ ของ repo นี้แล้ว
+const imgUrl = u => String(u||'').replace(/^https:\/\/nusohrifki-cpu\.github\.io\/POS-test1\/image\//, 'image/');
 function renderMenuList(){
   const list = document.getElementById('menuList');
   const items = Object.entries(menuData);
@@ -1433,7 +1435,7 @@ function renderMenuList(){
   list.innerHTML = items.map(([id,item])=>{
     const opts = item.options ? Object.values(item.options).map(g=>g.label).join(', ') : '';
     const img = item.image
-      ? `<img class="item-img" src="${esc(item.image)}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
+      ? `<img class="item-img" src="${esc(imgUrl(item.image))}" onerror="this.style.background='var(--brand-light)';this.textContent='${catEmojiOf(item.category)}';">`
       : `<div class="item-img">${catEmojiOf(item.category)}</div>`;
     return `<div class="menu-item${item.soldOut?' sold':''}">
       ${img}
@@ -1475,7 +1477,7 @@ window.openEdit = function(id){
   document.getElementById('f-price').value=item.price||'';
   setTr('f-name', item, 'name'); setTr('f-desc', item, 'desc'); fillTrHints();
   fillCatSelect(item.category);
-  document.getElementById('f-image').value=item.image||'';
+  document.getElementById('f-image').value=imgUrl(item.image);
   // load options
   optGroups = item.options ? Object.entries(item.options).map(([k,g])=>({
     key:k, label:/^opt\d+$/.test(g.label||'')?'':(g.label||''), label_en:g.label_en||'', label_ms:g.label_ms||'', required:g.required||false,

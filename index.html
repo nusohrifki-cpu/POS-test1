@@ -408,6 +408,8 @@ document.getElementById('langSw').addEventListener('click', e=>{
   document.getElementById('tkErr').textContent = '';
   buildTabs(); renderMenu(); refreshPromos();
 });
+// รูปที่เคยอยู่ใน repo เก่า (POS-test1) ย้ายมาอยู่ในโฟลเดอร์ image/ ของ repo นี้แล้ว
+const imgUrl = u => String(u||'').replace(/^https:\/\/nusohrifki-cpu\.github\.io\/POS-test1\/image\//, 'image/');
 function catMap(){ return Object.keys(categories).length ? categories : DEFAULT_CATS; }
 function emojiOf(key){ const c=catMap()[key]; return (c&&c.emoji)||'🍽️'; }
 function labelOf(key){ const c=catMap()[key]; return (c && pickText(c,'name',lang))||key||''; }
@@ -667,7 +669,7 @@ function renderMenu(){
     ci.forEach(item=>{
       const inCart = cart.some(c=>c.item.id===item.id);
       const img = item.image
-        ? `<img class="card-img" src="${esc(item.image)}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
+        ? `<img class="card-img" src="${esc(imgUrl(item.image))}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
         : `<div class="card-ph">${emojiOf(item.category)}</div>`;
       html += `<div class="card${item.soldOut?' sold':''}">
         ${item.soldOut?'<div class="sold-tag">'+T('soldOut')+'</div>':''}
@@ -722,7 +724,7 @@ function renderOptionsModal(keepNote){
   const totalPrice = unitPrice * pendingQty;
 
   const img = item.image
-    ? `<img class="modal-img" src="${esc(item.image)}">`
+    ? `<img class="modal-img" src="${esc(imgUrl(item.image))}">`
     : `<div class="modal-img-ph">${emojiOf(item.category)}</div>`;
 
   let optsHtml = '';
