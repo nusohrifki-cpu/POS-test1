@@ -124,7 +124,7 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .ps-row button.on{background:#111;color:#fff;border-color:#111;}
 
 /* โลโก้ ชื่อร้านของคุณ */
-.brand-logo{height:20px;width:auto;display:block;}
+.brand-logo{height:52px;width:auto;display:block;}
 .b-logo{display:block;width:150px;max-width:60%;height:auto;margin:0 auto 6px;}
 .sub{margin-top:4px;}
 
@@ -564,7 +564,7 @@ async function buildImageLines(){
   // โลโก้
   try{
     const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src='logo-print.png'; });
-    const lw=190, lh=Math.round(img.height*lw/img.width); c.drawImage(img,(W-lw)/2,y,lw,lh); y+=lh+8;
+    const lw=250, lh=Math.round(img.height*lw/img.width); c.drawImage(img,(W-lw)/2,y,lw,lh); y+=lh+8;
   }catch(e){ center(SHOP.name,34,true); }
   center(selectedTakeaway ? R('takeOrder') : R('table')+' '+selectedTable,38,true);
   if(selectedTakeaway) center((allOrders[selectedTakeaway]||{}).customerName||'-',25,false);

@@ -245,8 +245,8 @@ select.form-input{cursor:pointer;}
 .empty{text-align:center;padding:40px;color:var(--muted);}
 
 /* โลโก้ ชื่อร้านของคุณ */
-.brand-logo{height:20px;width:auto;display:block;}
-.qr-logo{height:15px;width:auto;display:block;margin:0 auto;}
+.brand-logo{height:52px;width:auto;display:block;}
+.qr-logo{height:76px;width:auto;display:block;margin:0 auto;}
 </style>
 </head>
 <body>
@@ -1188,7 +1188,7 @@ async function renderTables(){
   // QR สั่งกลับบ้าน: ใบเดียวใช้ร่วมกันทุกคน (ลูกค้าใส่ชื่อเองตอนสั่ง) — ไม่ผูกกับโต๊ะ จึงมีเสมอ
   document.getElementById('tkGrid').innerHTML = `
     <div class="tk-card" data-tk="1">
-      <div class="qr-brand"><img class="qr-logo" src="logo-line-ink.png" alt="${String(SHOP.name).replace(/"/g,'&quot;')}"></div>
+      <div class="qr-brand"><img class="qr-logo" src="logo-word-ink.png" alt="${String(SHOP.name).replace(/"/g,'&quot;')}"></div>
       <div class="tk-box" id="tkbox"></div>
       <div class="qr-tbl">🥡 สั่งกลับบ้าน</div>
       <div class="qr-hint">สแกนเพื่อสั่งกลับบ้าน<br>ใส่ชื่อผู้รับก่อนสั่ง</div>
@@ -1202,7 +1202,7 @@ async function renderTables(){
   grid.innerHTML = tables.map(n=>`
     <div class="qr-card" data-t="${n}">
       <button class="qr-del" title="ลบโต๊ะ ${n}" onclick="removeTable(${n})">✕</button>
-      <div class="qr-brand"><img class="qr-logo" src="logo-line-ink.png" alt="${String(SHOP.name).replace(/"/g,'&quot;')}"></div>
+      <div class="qr-brand"><img class="qr-logo" src="logo-word-ink.png" alt="${String(SHOP.name).replace(/"/g,'&quot;')}"></div>
       <div class="qr-box" id="qrbox-${n}"></div>
       <div class="qr-tbl">โต๊ะ ${n}</div>
       <div class="qr-hint">สแกนเพื่อดูเมนู<br>และสั่งอาหาร</div>
