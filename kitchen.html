@@ -134,6 +134,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/fireba
 import { requireStaff } from './staff-auth.js';
 import { playOrderSound, mountSoundButton, watchCalls } from './alerts.js?v=10';
 import { watchOrders } from './orders-live.js?v=1';
+import { mountPrintBar, onOrders, reprint, setMenuNames } from './kitchen-print.js?v=1';
 import { getDatabase, ref, onValue, update, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
 const firebaseConfig = SHOP.firebase;
@@ -146,6 +147,9 @@ const statusCls = {'รอดำเนินการ':'w','กำลังท�
 let allOrders = [];
 let currentFilter = 'all';
 let isFirst = true;
+mountPrintBar();
+onValue(ref(db,'menu'), snap => setMenuNames(Object.values(snap.val()||{}).map(m=>m && m.name).filter(Boolean)));
+window.reprintOrder = id => { const o = allOrders.find(x=>x.id===id); if(o) reprint(o); };
 
 function isToday(ts){
   if(!ts) return false;
@@ -163,6 +167,7 @@ watchOrders({ref,query,orderByChild,startAt,equalTo,onValue}, db, data => {
 
   updateStats();
   renderOrders();
+  onOrders(allOrders);
   if(!isFirst && allOrders.length > prev) showNewAlert();
   isFirst = false;
 }, {days:0, unpaid:false});
@@ -220,7 +225,7 @@ function renderOrders(){
       <div class="c-items">${itemsHtml}${discHtml}</div>
       <div class="c-foot">
         <div class="c-total">฿${esc(o.total)}</div>
-        <div class="c-btns">${btns}</div>
+        <div class="c-btns"><button class="a-btn btn-w" title="พิมพ์ซ้ำ 1 ใบ" aria-label="พิมพ์ซ้ำ" onclick="reprintOrder('${o.id}')">🖨️</button>${btns}</div>
       </div>
     </div>`;
   }).join('');

@@ -128,6 +128,10 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .b-logo{display:block;width:150px;max-width:60%;height:auto;margin:0 auto 6px;}
 .sub{margin-top:4px;}
 
+.rl-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:12px 22px 0;font-size:.76rem;color:var(--muted);}
+.rl-row button{border:1.5px solid var(--border);background:#fff;border-radius:10px;padding:7px 13px;font:600 .78rem 'Noto Sans Thai',sans-serif;cursor:pointer;color:#111;}
+.rl-row button.on{background:#111;color:#fff;border-color:#111;}
+@media print{.rl-row{display:none!important;}}
 .sp-box{margin:0 22px 14px;border:1.5px dashed #111;border-radius:14px;padding:12px;}
 .sp-t{font-size:.78rem;font-weight:700;margin-bottom:8px;}
 .sp-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;text-align:left;background:#fff;border:1.5px solid #111;border-radius:12px;padding:10px 12px;margin-bottom:6px;font:600 .85rem 'Noto Sans Thai',sans-serif;color:#111;cursor:pointer;}
@@ -172,7 +176,8 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
-import { promoState, isManual, allocateManual, headline } from './promo.js?v=4';
+import { promoState, isManual, allocateManual, headline, promoLabel } from './promo.js?v=5';
+import { LANGS, localeOf, t, translateItemName, wrapText } from './i18n.js?v=1';
 import { mountSoundButton, watchCalls, playOrderSound } from './alerts.js?v=10';
 import { watchOrders } from './orders-live.js?v=1';
 import { getDatabase, ref, onValue, update, get, set, remove, query, orderByChild, startAt, equalTo } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
@@ -187,7 +192,18 @@ let selectedTable = null;
 let selectedTakeaway = null;   // id ของออเดอร์กลับบ้านที่กำลังเช็คบิล (แยกบิลทีละออเดอร์)
 let allOrders = {};
 let promptPayNumber = '';
+// ---- ภาษาใบเสร็จ (เริ่มที่ไทยทุกบิลใหม่) ----
+let rLang = 'th', menuData = {};
+const R = (key, vars) => t(rLang, key, vars);
+const itemText = name => translateItemName(name, menuData, rLang);
+const promoText = o => o.promo ? promoLabel({name:o.promo, type:o.promoType, value:o.promoValue}, rLang) : R('promo');
+function receiptFoot(){
+  const x = rLang==='th' ? null : (SHOP.receiptIntl||{})[rLang] || {thanks:R('r_thanks'), lines:[R('r_again')]};
+  return x ? {thanks:x.thanks||R('r_thanks'), lines:x.lines||[]} : {thanks:SHOP.receiptThanks, lines:SHOP.receiptLines||[]};
+}
+window.setReceiptLang = function(l){ rLang = l; openBill(); };
 
+onValue(ref(db,'menu'), snap=>{ menuData = snap.val()||{}; });
 // load PromptPay number from Firebase settings
 onValue(ref(db,'settings/promptpay'), snap=>{
   promptPayNumber = snap.val()||'';
@@ -346,8 +362,8 @@ window.openBill = async function(){
   const orders = targetOrders();
   const tkName = selectedTakeaway ? ((allOrders[selectedTakeaway]||{}).customerName||'-') : '';
 
-  document.getElementById('bTable').textContent = selectedTakeaway ? `🥡 กลับบ้าน · ${tkName}` : `โต๊ะ ${selectedTable}`;
-  document.getElementById('bDate').textContent=new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'});
+  document.getElementById('bTable').textContent = selectedTakeaway ? `🥡 ${R('takeaway')} · ${tkName}` : `${R('table')} ${selectedTable}`;
+  document.getElementById('bDate').textContent=new Date().toLocaleString(localeOf(rLang),{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short',hourCycle:'h23'});
   document.getElementById('selWrap').style.display='none';
   document.getElementById('billWrap').style.display='block';
   document.getElementById('backBtn').style.display='block';
@@ -358,16 +374,16 @@ window.openBill = async function(){
   }
 
   let grandTotal=0, subSum=0, discSum=0;
-  let html='<div class="b-orders">';
+  let html=`<div class="rl-row">ภาษาใบเสร็จ ${LANGS.map(l=>`<button type="button" class="${l.code===rLang?'on':''}" aria-pressed="${l.code===rLang}" onclick="setReceiptLang('${l.code}')">${l.name}</button>`).join('')}</div><div class="b-orders">`;
   orders.forEach((o,i)=>{
     const items=Array.isArray(o.items)?o.items:[];
     const total=Number(o.total)||0;               // ยอดสุทธิ (หลังหักส่วนลดแล้ว)
     const disc=Number(o.discount)||0;
     grandTotal+=total; discSum+=disc; subSum+=total+disc;
     const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'}):'';
-    html+=`<div class="round"><div class="round-lbl">${selectedTakeaway ? 'ออเดอร์กลับบ้าน' : `รอบที่ ${i+1}`} · ${time}</div>`;
+    html+=`<div class="round"><div class="round-lbl">${selectedTakeaway ? R('r_takeOrder') : R('roundN',{n:i+1})} · ${time}</div>`;
     items.forEach(it=>{
-      html+=`<div class="item-row"><span class="item-name">${esc(it.name)}</span><span class="item-price">฿${esc(it.price)}</span></div>`;
+      html+=`<div class="item-row"><span class="item-name">${esc(itemText(it.name))}</span><span class="item-price">฿${esc(it.price)}</span></div>`;
     });
     html+=`</div>`;
   });
@@ -391,9 +407,9 @@ window.openBill = async function(){
   }
   html+=spHtml;
   html+=`<div class="b-summary">
-    <div class="sum-row">${selectedTakeaway ? `<span>สั่งกลับบ้าน</span><span>${esc(tkName)}</span>` : `<span>จำนวน ${orders.length} รอบ</span><span>${orders.length} ออเดอร์</span>`}</div>
-    ${discSum>0 ? `<div class="sum-row"><span>รวมก่อนลด</span><span>฿${subSum.toLocaleString()}</span></div>${[...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))].map(n=>`<div class="b-disc"><span>🎉 ${esc(n)}</span><span></span></div>`).join('')}<div class="sum-row disc"><span>ส่วนลดรวม</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
-    <div class="sum-total"><span>ยอดรวมทั้งหมด</span><span>฿${grandTotal.toLocaleString()}</span></div>
+    <div class="sum-row">${selectedTakeaway ? `<span>${R('takeOrder')}</span><span>${esc(tkName)}</span>` : `<span>${R('r_rounds',{n:orders.length})}</span><span>${R('nOrders',{n:orders.length})}</span>`}</div>
+    ${discSum>0 ? `<div class="sum-row"><span>${R('beforeDisc')}</span><span>฿${subSum.toLocaleString()}</span></div>${[...new Set(orders.filter(o=>Number(o.discount)>0).map(promoText))].map(n=>`<div class="b-disc"><span>🎉 ${esc(n)}</span><span></span></div>`).join('')}<div class="sum-row disc"><span>${R('r_discTotal')}</span><span>−฿${discSum.toLocaleString()}</span></div>` : ''}
+    <div class="sum-total"><span>${R('r_grand')}</span><span>฿${grandTotal.toLocaleString()}</span></div>
   </div>
   <div class="b-actions">
     <button class="act-btn bt-btn" id="btBtn" onclick="btPrint('img')">🖨️ พิมพ์ใบเสร็จ</button>
@@ -402,11 +418,11 @@ window.openBill = async function(){
   </div>
   <div class="bt-note" id="btNote"></div>
   <div class="qr-section" id="qrSection">
-    <div class="qr-title">💳 ชำระเงินผ่าน PromptPay</div>
+    <div class="qr-title">${R('r_payTitle')}</div>
     <div class="qr-amount">฿${grandTotal.toLocaleString()}</div>
     <div id="qrBox"></div>
   </div>
-  <div class="print-foot">${esc(SHOP.receiptThanks)}${(SHOP.receiptLines||[]).map(t=>'<br>'+esc(t)).join('')}</div>
+  <div class="print-foot">${esc(receiptFoot().thanks)}${receiptFoot().lines.map(t=>'<br>'+esc(t)).join('')}</div>
   <div class="paid-screen" id="paidScreen">
     <div class="paid-icon">🎉</div>
     <div class="paid-h">ชำระเงินแล้ว</div>
@@ -537,10 +553,7 @@ async function buildImageLines(){
   const center=(t,sz,b)=>{ font(sz,b); c.textAlign='left'; const w=c.measureText(t).width; c.fillText(t,Math.max(PAD,(W-w)/2),y); y+=Math.round(sz*1.45); };
   const row=(l,r,sz,b)=>{
     font(sz,b); const rw=r?c.measureText(r).width:0; const max=W-PAD*2-rw-(r?10:0);
-    // ตัดบรรทัดชื่อยาว (ภาษาไทยไม่มีเว้นวรรค ตัดตามตัวอักษร)
-    const parts=[]; let cur='';
-    for(const ch of Array.from(l)){ if(c.measureText(cur+ch).width>max && cur){ parts.push(cur); cur=ch; } else cur+=ch; }
-    parts.push(cur);
+    const parts=wrapText(c,l,max);
     parts.forEach((p,i)=>{
       c.textAlign='left'; c.fillText(p,PAD,y);
       if(i===0 && r){ c.fillText(r,W-PAD-rw,y); }
@@ -553,33 +566,33 @@ async function buildImageLines(){
     const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=rej; im.src='logo-print.png'; });
     const lw=190, lh=Math.round(img.height*lw/img.width); c.drawImage(img,(W-lw)/2,y,lw,lh); y+=lh+8;
   }catch(e){ center(SHOP.name,34,true); }
-  center(selectedTakeaway ? 'สั่งกลับบ้าน' : 'โต๊ะ '+selectedTable,38,true);
+  center(selectedTakeaway ? R('takeOrder') : R('table')+' '+selectedTable,38,true);
   if(selectedTakeaway) center((allOrders[selectedTakeaway]||{}).customerName||'-',25,false);
-  center(new Date().toLocaleString('th-TH',{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short'}),22,false);
+  center(new Date().toLocaleString(localeOf(rLang),{timeZone:'Asia/Bangkok',dateStyle:'medium',timeStyle:'short',hourCycle:'h23'}),22,false);
   line(false);
   let grand=0,disc=0,sub=0;
   orders.forEach((o,i)=>{
     const total=Number(o.total)||0, d=Number(o.discount)||0; grand+=total; disc+=d; sub+=total+d;
     const time=o.createdAt?new Date(o.createdAt).toLocaleTimeString('th-TH',{timeZone:'Asia/Bangkok',hour:'2-digit',minute:'2-digit'}):'';
     if(i>0) y+=8;
-    row((selectedTakeaway?'ออเดอร์กลับบ้าน':'รอบที่ '+(i+1))+' · '+time,'',23,true);
+    row((selectedTakeaway?R('r_takeOrder'):R('roundN',{n:i+1}))+' · '+time,'',23,true);
     const grp=new Map();
-    (Array.isArray(o.items)?o.items:[]).forEach(it=>{ const k=it.name+'\u0000'+it.price; const g=grp.get(k)||{name:it.name,price:Number(it.price)||0,n:0}; g.n++; grp.set(k,g); });
+    (Array.isArray(o.items)?o.items:[]).forEach(it=>{ const k=it.name+'\u0000'+it.price; const g=grp.get(k)||{name:itemText(it.name),price:Number(it.price)||0,n:0}; g.n++; grp.set(k,g); });
     grp.forEach(g=>row(g.n>1?g.name+' ×'+g.n:g.name, money(g.price*g.n), 25,false));
   });
   line(false);
   if(disc>0){
-    row('รวมก่อนลด',money(sub),25,false);
-    [...new Set(orders.filter(o=>Number(o.discount)>0).map(o=>o.promo||'โปรโมชั่น'))].forEach(n=>row('โปร: '+n,'',20,false));
-    row('ส่วนลดรวม','−'+money(disc),25,false);
+    row(R('beforeDisc'),money(sub),25,false);
+    [...new Set(orders.filter(o=>Number(o.discount)>0).map(promoText))].forEach(n=>row(R('r_promo',{p:n}),'',20,false));
+    row(R('r_discTotal'),'−'+money(disc),25,false);
   }
   line(true);
-  row('ยอดรวม',money(grand),36,true);
+  row(R('total'),money(grand),36,true);
   line(true);
   y+=6;
   if(promptPayNumber && window.QRCode){
     try{
-      center('สแกนจ่ายผ่าน PromptPay',25,true);
+      center(R('r_scan'),rLang==='th'?25:22,true);
       const box=document.createElement('div'); box.style.cssText='position:absolute;left:-9999px;top:0;';
       document.body.appendChild(box);
       new QRCode(box,{text:generatePromptPayPayload(promptPayNumber,grand),width:320,height:320,colorDark:'#000000',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M});
@@ -587,12 +600,12 @@ async function buildImageLines(){
       const src=box.querySelector('canvas')||box.querySelector('img');
       const qs=320; c.imageSmoothingEnabled=false; c.drawImage(src,(W-qs)/2,y,qs,qs); y+=qs+6;
       document.body.removeChild(box);
-      center('ยอดชำระ '+money(grand),27,true);
+      center(R('r_due',{n:money(grand)}),27,true);
     }catch(e){}
   }
   y+=6;
-  center(SHOP.receiptThanks,25,true);
-  (SHOP.receiptLines||[]).forEach(t=>center(t,22,false));
+  center(receiptFoot().thanks,25,true);
+  receiptFoot().lines.forEach(t=>center(t,22,false));
   y+=10;
   // ตัดความสูงและแปลงเป็นขาว-ดำล้วน
   const out=document.createElement('canvas'); out.width=W; out.height=y;
@@ -674,6 +687,7 @@ window.btPrint = async function(mode){
 };
 
 window.showSelector = function(){
+  rLang='th';
   selectedTable=null; selectedTakeaway=null;
   document.querySelectorAll('.tbl-btn').forEach(b=>b.classList.remove('on'));
   document.getElementById('openBtn').disabled=true;

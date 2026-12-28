@@ -112,11 +112,16 @@ export function fmtDateTh(ymd){
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
   return m ? `${+m[3]} ${MONTH_TH[+m[2]-1]} ${+m[1] + 543}` : '';
 }
-export function headline(p){
+export function headline(p, lang){
   const v = Number(p && p.value) || 0;
+  if(lang === 'en' || lang === 'ms'){
+    const x = p && p.type === 'percent' ? `${v}%` : `฿${v}`;
+    return lang === 'en' ? `${x} off` : `Diskaun ${x}`;
+  }
   return p && p.type === 'percent' ? `ลด ${v}%` : `ลด ฿${v}`;
 }
-export function conditions(p){
+export function conditions(p, lang){
+  if(lang === 'en' || lang === 'ms') return conditionsIntl(p, lang);
   const parts = [];
   const min = Number(p.minSpend) || 0;
   parts.push(min > 0 ? `เมื่อสั่งครบ ฿${min}` : 'ทั้งบิล');
@@ -128,7 +133,33 @@ export function conditions(p){
   if(p.startTime && p.endTime) parts.push(`${p.startTime}–${p.endTime} น.`);
   return parts.join(' · ');
 }
-export const describePromo = p => ({ title: (p && p.name) || '', headline: headline(p), details: conditions(p) });
+// เงื่อนไขภาษาอังกฤษ / มลายู
+const DOW_INTL = {en:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], ms:['Ahd','Isn','Sel','Rab','Kha','Jum','Sab']};
+function conditionsIntl(p, lang){
+  const en = lang === 'en', parts = [], min = Number(p.minSpend) || 0;
+  const d = ymd => new Date(ymd+'T00:00:00Z').toLocaleDateString(en?'en-GB':'ms-MY', {timeZone:'UTC', day:'numeric', month:'short', year:'numeric'});
+  parts.push(min > 0 ? (en ? `Spend ฿${min} or more` : `Belanja ฿${min} ke atas`) : (en ? 'Whole bill' : 'Seluruh bil'));
+  if(p.startDate && p.endDate) parts.push(p.startDate === p.endDate ? d(p.startDate) : `${d(p.startDate)} – ${d(p.endDate)}`);
+  else if(p.endDate) parts.push((en ? 'Until ' : 'Hingga ') + d(p.endDate));
+  else if(p.startDate) parts.push((en ? 'From ' : 'Mulai ') + d(p.startDate));
+  const days = normalizeDays(p.days);
+  if(days.length && days.length < 7) parts.push(days.map(x=>DOW_INTL[lang][x]).join(' '));
+  if(p.startTime && p.endTime) parts.push(`${p.startTime}–${p.endTime}`);
+  return parts.join(' · ');
+}
+// ชื่อโปรตามภาษา — ชื่อที่ตั้งเป็นภาษาไทยจะใช้ชื่อกลาง ๆ แทนในภาษาอื่น (ส่วนลดเท่าไรดูจาก headline)
+export function promoTitle(p, lang){
+  const name = (p && p.name) || '';
+  if((lang !== 'en' && lang !== 'ms') || (name && !/[\u0E00-\u0E7F]/.test(name))) return name;
+  if(/เช็คอิน/.test(name)) return lang === 'en' ? 'Check-in offer' : 'Tawaran daftar masuk';
+  return lang === 'en' ? 'Special offer' : 'Tawaran istimewa';
+}
+// ชื่อ + ส่วนลด ในบรรทัดเดียว (ตะกร้า ประวัติ ใบเสร็จ)
+export function promoLabel(p, lang){
+  const title = promoTitle(p, lang);
+  return title === ((p && p.name) || '') || !(Number(p && p.value) > 0) ? title : `${title} (${headline(p, lang)})`;
+}
+export const describePromo = (p, lang) => ({ title: promoTitle(p, lang), headline: headline(p, lang), details: conditions(p, lang) });
 
 // แบ่งส่วนลดของโปรที่พนักงานกดใช้ ลงทีละออเดอร์ (ข้ามออเดอร์ที่มีส่วนลดอยู่แล้ว)
 // orders: [{id,total,discount?}] → {items:[{id,subtotal,discount}], skipped, base, discount} หรือ {error}

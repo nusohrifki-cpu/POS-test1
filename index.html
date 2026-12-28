@@ -208,6 +208,9 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 .s-sub{color:rgba(249,249,240,.62);}
 .s-back{background:#f9f9f0;color:#0b0b0b;}
 
+.lang-sw{display:flex;border:1.5px solid rgba(249,249,240,.3);border-radius:20px;overflow:hidden;flex-shrink:0;}
+.lang-sw button{border:0;background:none;color:rgba(249,249,240,.72);padding:6px 9px;font:600 .7rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
+.lang-sw button.on{background:#f9f9f0;color:#0b0b0b;}
 .call-btn{display:block;width:100%;margin:0 0 14px;border:1.5px solid #111;background:#111;color:#f6f4ee;border-radius:14px;padding:12px 16px;font:600 .9rem 'Noto Sans Thai',sans-serif;cursor:pointer;}
 .call-btn[hidden]{display:none;}
 /* วิธีใช้ + โปรโมชั่น (ร่างใหม่) */
@@ -252,11 +255,12 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   <div class="hdr-inner">
     <img class="brand-logo" src="logo-line-cream.png" alt="ชื่อร้านของคุณ">
     <div class="hdr-right">
+      <div class="lang-sw" id="langSw" role="group" aria-label="Language / ภาษา / Bahasa"></div>
       <button class="orders-btn" id="ordersBtn" onclick="openOrderHistory()">
-        🧾 ออเดอร์ของฉัน
+        🧾 <span data-t="myOrders">ออเดอร์ของฉัน</span>
         <span class="orders-badge" id="ordersBadge">0</span>
       </button>
-      <div id="tableChip"><div class="no-table">⚠ สแกน QR ที่โต๊ะ</div></div>
+      <div id="tableChip"><div class="no-table" data-t="scanQr">⚠ สแกน QR ที่โต๊ะ</div></div>
     </div>
   </div>
   <div class="tabs-wrap">
@@ -270,24 +274,24 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <div class="modal-overlay" id="howModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
-    <div class="oh-title">วิธีใช้งาน</div>
+    <div class="oh-title" data-t="howTitle">วิธีใช้งาน</div>
     <div class="hw-sec" style="margin-top:14px">
-      <div class="hw-h">สั่งอาหาร 4 ขั้นตอน</div>
-      <div class="hw-step"><div class="ht-n">1</div><div><b>เลือกเมนู แล้วกดปุ่ม +</b><span>เมนูที่มีตัวเลือก จะให้เลือกก่อนเพิ่มลงตะกร้า และใส่หมายเหตุได้</span></div></div>
-      <div class="hw-step"><div class="ht-n">2</div><div><b>กด “ดูออเดอร์และสั่งอาหาร” ตรวจรายการและยอด</b><span>ถ้ามีโปรลดอัตโนมัติ จะเห็นส่วนลดตรงนี้</span></div></div>
-      <div class="hw-step"><div class="ht-n">3</div><div><b>กด “สั่งอาหาร”</b><span>ส่งแล้วแก้ไขเองไม่ได้ ถ้าจะเปลี่ยน แจ้งพนักงาน</span></div></div>
-      <div class="hw-step"><div class="ht-n">4</div><div><b>ดูสถานะที่ “ออเดอร์ของฉัน”</b><span>รอดำเนินการ → กำลังทำ → เสร็จแล้ว</span></div></div>
+      <div class="hw-h" data-t="howH">สั่งอาหาร 4 ขั้นตอน</div>
+      <div class="hw-step"><div class="ht-n">1</div><div data-t="how1"><b>เลือกเมนู แล้วกดปุ่ม +</b><span>เมนูที่มีตัวเลือก จะให้เลือกก่อนเพิ่มลงตะกร้า และใส่หมายเหตุได้</span></div></div>
+      <div class="hw-step"><div class="ht-n">2</div><div data-t="how2"><b>กด “ดูออเดอร์และสั่งอาหาร” ตรวจรายการและยอด</b><span>ถ้ามีโปรลดอัตโนมัติ จะเห็นส่วนลดตรงนี้</span></div></div>
+      <div class="hw-step"><div class="ht-n">3</div><div data-t="how3"><b>กด “สั่งอาหาร”</b><span>ส่งแล้วแก้ไขเองไม่ได้ ถ้าจะเปลี่ยน แจ้งพนักงาน</span></div></div>
+      <div class="hw-step"><div class="ht-n">4</div><div data-t="how4"><b>ดูสถานะที่ “ออเดอร์ของฉัน”</b><span>รอดำเนินการ → กำลังทำ → เสร็จแล้ว</span></div></div>
     </div>
     <div class="hw-sec" id="howCall">
-      <div class="hw-h">ปุ่ม “เรียกพนักงานเก็บเงิน”</div>
+      <div class="hw-h" data-t="callH">ปุ่ม “เรียกพนักงานเก็บเงิน”</div>
       <ul class="hw-list">
-        <li><div><b style="font-weight:600">อยู่ที่ไหน:</b> เปิด “ออเดอร์ของฉัน” แล้วดูใต้รายการออเดอร์</div></li>
-        <li><div><b style="font-weight:600">กดเมื่อไหร่:</b> เมื่อทานเสร็จและพร้อมจ่ายเงิน</div></li>
-        <li><div><b style="font-weight:600">แล้วจะเกิดอะไร:</b> พนักงานได้ยินเสียงเตือนและเห็นเลขโต๊ะ แล้วมาที่โต๊ะคุณ</div></li>
-        <li><div><b style="font-weight:600">กดครั้งเดียวพอ:</b> ปุ่มจะเปลี่ยนเป็น “เรียกแล้ว” รอสักครู่</div></li>
+        <li><div data-t="call1"><b style="font-weight:600">อยู่ที่ไหน:</b> เปิด “ออเดอร์ของฉัน” แล้วดูใต้รายการออเดอร์</div></li>
+        <li><div data-t="call2"><b style="font-weight:600">กดเมื่อไหร่:</b> เมื่อทานเสร็จและพร้อมจ่ายเงิน</div></li>
+        <li><div data-t="call3"><b style="font-weight:600">แล้วจะเกิดอะไร:</b> พนักงานได้ยินเสียงเตือนและเห็นเลขโต๊ะ แล้วมาที่โต๊ะคุณ</div></li>
+        <li><div data-t="call4"><b style="font-weight:600">กดครั้งเดียวพอ:</b> ปุ่มจะเปลี่ยนเป็น “เรียกแล้ว” รอสักครู่</div></li>
       </ul>
     </div>
-    <button class="hw-ok" onclick="closeHowTo()">เข้าใจแล้ว</button>
+    <button class="hw-ok" onclick="closeHowTo()" data-t="gotIt">เข้าใจแล้ว</button>
   </div>
 </div>
 
@@ -295,24 +299,24 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <div class="modal-overlay" id="ohModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
-    <div class="oh-title">ออเดอร์ของฉัน</div>
+    <div class="oh-title" data-t="myOrders">ออเดอร์ของฉัน</div>
     <div class="oh-sub" id="ohSub"></div>
-    <div class="oh-due" id="ohDue" hidden><span>ยอดค้างชำระ (ยังไม่รวมส่วนลดจากพนักงาน)</span><b id="ohDueAmt">฿0</b></div>
-    <div id="ohBody"><div class="oh-loading">⏳ กำลังโหลด...</div></div>
+    <div class="oh-due" id="ohDue" hidden><span data-t="due">ยอดค้างชำระ (ยังไม่รวมส่วนลดจากพนักงาน)</span><b id="ohDueAmt">฿0</b></div>
+    <div id="ohBody"><div class="oh-loading" data-t="loading">⏳ กำลังโหลด...</div></div>
     <div class="oh-promo" id="ohPromo" hidden></div>
     <div class="oh-foot" id="ohFoot" hidden>
       <button class="call-btn" id="callBtn" hidden onclick="callStaff()">🔔 เรียกพนักงานเก็บเงิน</button>
-      <div class="call-help" id="callHelp" hidden>กดเมื่อพร้อมชำระเงิน พนักงานจะมาที่โต๊ะ กดครั้งเดียวพอ</div>
+      <div class="call-help" id="callHelp" hidden data-t="callHelp">กดเมื่อพร้อมชำระเงิน พนักงานจะมาที่โต๊ะ กดครั้งเดียวพอ</div>
     </div>
   </div>
 </div>
 
 <div class="howto" id="howtoCard" hidden>
-  <div class="ht-top"><div class="ht-t">สั่งอาหารยังไง?</div><button class="ht-link" onclick="openHowTo()">วิธีใช้ทั้งหมด</button></div>
+  <div class="ht-top"><div class="ht-t" data-t="cardT">สั่งอาหารยังไง?</div><button class="ht-link" onclick="openHowTo()" data-t="cardAll">วิธีใช้ทั้งหมด</button></div>
   <div class="ht-steps">
-    <div class="ht-st"><div class="ht-n">1</div><div>เลือกเมนู<br>แล้วกด +</div></div>
-    <div class="ht-st"><div class="ht-n">2</div><div>เปิดตะกร้า<br>กดสั่งอาหาร</div></div>
-    <div class="ht-st"><div class="ht-n">3</div><div>พร้อมจ่าย กด<br>เรียกพนักงาน</div></div>
+    <div class="ht-st"><div class="ht-n">1</div><div data-t="card1">เลือกเมนู<br>แล้วกด +</div></div>
+    <div class="ht-st"><div class="ht-n">2</div><div data-t="card2">เปิดตะกร้า<br>กดสั่งอาหาร</div></div>
+    <div class="ht-st"><div class="ht-n">3</div><div data-t="card3">พร้อมจ่าย กด<br>เรียกพนักงาน</div></div>
   </div>
 </div>
 <div class="promo-banner" id="promoBanner" aria-live="polite"></div>
@@ -330,17 +334,17 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
 <div class="modal-overlay" id="cartModal">
   <div class="modal-sheet">
     <div class="modal-handle"></div>
-    <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:14px;">ออเดอร์ของคุณ</div>
+    <div style="font-family:'Prompt','Noto Sans Thai',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:14px;" data-t="yourOrder">ออเดอร์ของคุณ</div>
     <div id="cartItems"></div>
     <div id="cartSummary"></div>
     <div class="tk-box" id="tkBox" hidden>
-      <label class="tk-lbl" for="tkName">ชื่อผู้รับ <span>*</span></label>
-      <input id="tkName" class="tk-input" maxlength="30" autocomplete="off" placeholder="ชื่อที่ใช้เรียกตอนรับของ">
+      <label class="tk-lbl" for="tkName"><span data-t="recipient" style="color:inherit">ชื่อผู้รับ</span> <span>*</span></label>
+      <input id="tkName" class="tk-input" maxlength="30" autocomplete="off" data-tph="recipientPh" placeholder="ชื่อที่ใช้เรียกตอนรับของ">
       <div class="tk-err" id="tkErr" role="alert"></div>
     </div>
     <div class="sheet-foot">
       <div><div class="sheet-total-lbl" id="sheetTotalLbl">ยอดรวม</div><div class="sheet-total">฿<span id="sheetTotal">0</span></div></div>
-      <button class="place-btn" onclick="placeOrder()">สั่งอาหาร →</button>
+      <button class="place-btn" onclick="placeOrder()" data-t="order">สั่งอาหาร →</button>
     </div>
   </div>
 </div>
@@ -350,26 +354,27 @@ body{font-family:'Noto Sans Thai',sans-serif;background:var(--bg);color:var(--te
   <div class="cart-row">
     <div class="cart-meta">
       <div class="cart-badge" id="cartCount">0</div>
-      <div class="cart-lbl">รายการ</div>
+      <div class="cart-lbl" data-t="items">รายการ</div>
     </div>
     <div><div class="cart-sub" id="cartSubLbl">ยอดรวม</div><div class="cart-price">฿<span id="cartTotal">0</span></div></div>
   </div>
-  <button class="cart-cta" onclick="openCart()">ดูออเดอร์และสั่งอาหาร →</button>
+  <button class="cart-cta" onclick="openCart()" data-t="viewCart">ดูออเดอร์และสั่งอาหาร →</button>
 </div>
 
 <!-- SUCCESS -->
 <div class="success" id="successScreen">
   <img class="s-logo" src="logo-full-cream.png" alt="ชื่อร้านของคุณ">
-  <div class="s-h">สั่งแล้วครับ!</div>
+  <div class="s-h" data-t="done">สั่งแล้วครับ!</div>
   <div class="s-tbl" id="successTable"></div>
   <div class="s-sub" id="successSub">ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕</div>
-  <button class="s-back" onclick="resetOrder()">กลับหน้าเมนู</button>
+  <button class="s-back" onclick="resetOrder()" data-t="back">กลับหน้าเมนู</button>
 </div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { getDatabase, ref, onValue, set, push, serverTimestamp, query, orderByChild, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
-import { promoState, bestPromo, nearestHint, describePromo, isManual } from './promo.js?v=3';
+import { promoState, bestPromo, nearestHint, describePromo, promoLabel, isManual } from './promo.js?v=5';
+import { LANGS, isLang, localeOf, t, statusText, pickText, groupText, translateItemName } from './i18n.js?v=1';
 
 const firebaseConfig = SHOP.firebase;
 const app = initializeApp(firebaseConfig);
@@ -382,9 +387,30 @@ const DEFAULT_CATS = {
 };
 let categories = {};
 const esc = v => String(v==null?'':v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// ---- ภาษา (หน้าลูกค้าเท่านั้น — ออเดอร์ที่ส่งเข้าครัวเป็นภาษาไทยเสมอ) ----
+let lang = 'th';
+try{ const s = localStorage.getItem(SHOP.key+'.lang'); if(isLang(s)) lang = s; }catch(e){}
+{ const q = new URLSearchParams(location.search).get('lang'); if(isLang(q)) lang = q; }
+const T = (key, vars) => t(lang, key, vars);
+const num = n => Number(n).toLocaleString(localeOf(lang));
+function applyStaticText(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-t]').forEach(el=>{ el.innerHTML = T(el.dataset.t); });
+  document.querySelectorAll('[data-tph]').forEach(el=>{ el.placeholder = T(el.dataset.tph); });
+  document.getElementById('langSw').innerHTML = LANGS.map(l=>`<button type="button" data-lang="${l.code}" lang="${l.code}" aria-label="${l.name}" aria-pressed="${l.code===lang}" class="${l.code===lang?'on':''}">${l.short}</button>`).join('');
+}
+applyStaticText();
+document.getElementById('langSw').addEventListener('click', e=>{
+  const b = e.target.closest('button[data-lang]'); if(!b || b.dataset.lang===lang) return;
+  lang = b.dataset.lang;
+  try{ localStorage.setItem(SHOP.key+'.lang', lang); }catch(err){}
+  applyStaticText(); paintChip(); paintCallBtn();
+  document.getElementById('tkErr').textContent = '';
+  buildTabs(); renderMenu(); refreshPromos();
+});
 function catMap(){ return Object.keys(categories).length ? categories : DEFAULT_CATS; }
 function emojiOf(key){ const c=catMap()[key]; return (c&&c.emoji)||'🍽️'; }
-function labelOf(key){ const c=catMap()[key]; return (c&&c.name)||key||''; }
+function labelOf(key){ const c=catMap()[key]; return (c && pickText(c,'name',lang))||key||''; }
 function orderedCatKeys(keys){
   const map=catMap();
   const known=Object.keys(map).sort((a,b)=>(map[a].order||0)-(map[b].order||0)).filter(k=>keys.includes(k));
@@ -424,12 +450,14 @@ function chime(){
       const t=c.currentTime+i*.18; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.5,t+.02); g.gain.exponentialRampToValueAtTime(.0001,t+.3); o.start(t); o.stop(t+.32); });
   }catch(e){}
 }
+let calledStaff = false;
 if(tableNo){
   const cb=document.getElementById('callBtn'); cb.hidden=false; document.getElementById('ohFoot').hidden=false; document.getElementById('callHelp').hidden=false;
-  onValue(ref(db,'calls/'+tableNo), snap=>{
-    const on=snap.exists();
-    cb.disabled=on; cb.textContent=on?'✓ เรียกแล้ว รอสักครู่นะครับ':'🔔 เรียกพนักงานเก็บเงิน';
-  });
+  onValue(ref(db,'calls/'+tableNo), snap=>{ calledStaff=snap.exists(); paintCallBtn(); });
+}
+function paintCallBtn(){
+  const cb=document.getElementById('callBtn');
+  cb.disabled=calledStaff; cb.textContent=T(calledStaff?'called':'callBtn');
 }
 window.callStaff = async function(){
   const cb=document.getElementById('callBtn'); if(cb.disabled) return;
@@ -437,22 +465,21 @@ window.callStaff = async function(){
   try{
     await set(ref(db,'calls/'+tableNo),{table:String(tableNo),kind:'bill',createdAt:serverTimestamp()});
     chime();
-  }catch(e){ cb.disabled=false; alert('เรียกไม่สำเร็จ กรุณาลองใหม่ หรือโบกมือเรียกพนักงานครับ'); }
+  }catch(e){ cb.disabled=false; alert(T('callFail')); }
 };
 const clientId = isTakeaway ? getClientId() : '';
-if(tableNo){
-  document.getElementById('tableChip').innerHTML =
-    `<div class="table-chip"><span class="lbl">โต๊ะ</span><span class="val">${esc(tableNo)}</span></div>`;
-} else if(isTakeaway){
-  document.getElementById('tableChip').innerHTML =
-    `<div class="table-chip"><span class="lbl">🥡</span><span class="val">กลับบ้าน</span></div>`;
-  document.getElementById('tkBox').hidden = false;
+function paintChip(){
+  if(tableNo) document.getElementById('tableChip').innerHTML =
+    `<div class="table-chip"><span class="lbl">${T('table')}</span><span class="val">${esc(tableNo)}</span></div>`;
+  else if(isTakeaway) document.getElementById('tableChip').innerHTML =
+    `<div class="table-chip"><span class="lbl">🥡</span><span class="val">${T('takeaway')}</span></div>`;
 }
+paintChip(); paintCallBtn();
+if(isTakeaway) document.getElementById('tkBox').hidden = false;
 
 // ORDER HISTORY — listen real-time for this table's orders
 let tableOrders = [];
 const statusCls = {'รอดำเนินการ':'w','กำลังทำ':'c','เสร็จแล้ว':'d','ชำระแล้ว':'p'};
-const statusLabel = {'รอดำเนินการ':'⏳ รอดำเนินการ','กำลังทำ':'🔥 กำลังทำ','เสร็จแล้ว':'✅ เสร็จแล้ว','ชำระแล้ว':'💳 ชำระแล้ว'};
 
 const historyQuery = tableNo ? query(ref(db,'orders'), orderByChild('table'), equalTo(String(tableNo)), limitToLast(60))
                    : isTakeaway ? query(ref(db,'orders'), orderByChild('clientId'), equalTo(clientId), limitToLast(60)) : null;
@@ -490,47 +517,47 @@ window.openOrderHistory = function(){
 function renderOhExtras(){
   const due = document.getElementById('ohDue'), pm = document.getElementById('ohPromo');
   if(tableNo && tableOrders.length){
-    document.getElementById('ohDueAmt').textContent = '฿' + tableOrders.reduce((t,o)=>t+(Number(o.total)||0),0).toLocaleString('th-TH');
+    document.getElementById('ohDueAmt').textContent = '฿' + tableOrders.reduce((t,o)=>t+(Number(o.total)||0),0).toLocaleString(localeOf(lang));
     due.hidden = false;
   } else due.hidden = true;
   const man = tableNo ? promoList.filter(p=>isManual(p) && promoState(p, nowTs())==='running') : [];
   if(man.length){
-    pm.innerHTML = '<b>โปรโมชั่นที่ใช้ได้</b>' + man.map(p=>`${esc(p.name)} — แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล`).join('<br>');
+    pm.innerHTML = `<b>${T('promosUsable')}</b>` + man.map(p=>`${esc(promoLabel(p,lang))} — ${T('tellStaff')}`).join('<br>');
     pm.hidden = false;
   } else pm.hidden = true;
 }
 function renderOrderHistory(){
   const sub = document.getElementById('ohSub');
   const body = document.getElementById('ohBody');
-  sub.textContent = tableNo ? `โต๊ะ ${tableNo} · ${tableOrders.length} ออเดอร์` : isTakeaway ? `สั่งกลับบ้าน · ${tableOrders.length} ออเดอร์` : '';
+  sub.textContent = tableNo ? `${T('table')} ${tableNo} · ${T('nOrders',{n:tableOrders.length})}` : isTakeaway ? `${T('takeOrder')} · ${T('nOrders',{n:tableOrders.length})}` : '';
 
   renderOhExtras();
   if(!tableOrders.length){
-    body.innerHTML='<div class="oh-empty">📋 ยังไม่มีออเดอร์</div>';
+    body.innerHTML=`<div class="oh-empty">${T('noOrders')}</div>`;
     return;
   }
 
   body.innerHTML = tableOrders.map((o,i)=>{
     const cls = statusCls[o.status]||'w';
-    const lbl = statusLabel[o.status]||o.status;
+    const lbl = statusText(lang, o.status);
     const time = o.createdAt
-      ? new Date(o.createdAt).toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})
+      ? new Date(o.createdAt).toLocaleTimeString(localeOf(lang),{hour:'2-digit',minute:'2-digit'})
       : '';
     const items = Array.isArray(o.items)?o.items:[];
     const itemsHtml = items.map(it=>`
       <div class="oh-item">
-        <span>${esc(it.name)}</span>
+        <span>${esc(translateItemName(it.name, menuData, lang))}</span>
         <span class="oh-item-price">฿${esc(it.price)}</span>
       </div>`).join('');
     return `
       <div class="oh-order">
         <div class="oh-head">
-          <span class="oh-time">${isTakeaway?'ออเดอร์ที่':'รอบที่'} ${tableOrders.length-i} · ${time}</span>
+          <span class="oh-time">${T(isTakeaway?'orderN':'roundN',{n:tableOrders.length-i})} · ${time}</span>
           <span class="oh-status ${cls}">${esc(lbl)}</span>
         </div>
         ${isTakeaway && o.customerName ? `<div class="oh-who">👤 ${esc(o.customerName)}</div>` : ''}
         ${itemsHtml}
-        ${Number(o.discount)>0 ? `<div class="oh-disc">🎉 ${esc(o.promo||'โปรโมชั่น')} −฿${esc(o.discount)}</div>` : ''}<div class="oh-total">฿${esc(o.total)}</div>
+        ${Number(o.discount)>0 ? `<div class="oh-disc">🎉 ${esc(o.promo ? promoLabel({name:o.promo,type:o.promoType,value:o.promoValue},lang) : T('promo'))} −฿${esc(o.discount)}</div>` : ''}<div class="oh-total">฿${esc(o.total)}</div>
       </div>`;
   }).join('');
 }
@@ -562,20 +589,20 @@ function renderPromoBanner(){
   run.sort((a,b)=>(isManual(a)?1:0)-(isManual(b)?1:0));      // ลดอัตโนมัติก่อน ตามด้วยพนักงานกดให้
   const box = document.getElementById('promoBanner');
   if(!run.length){ box.innerHTML=''; return; }
-  box.innerHTML = `<div class="pb-head"><div class="pb-ttl">โปรโมชั่นวันนี้</div><div class="pb-cnt">${run.length} รายการ</div></div>` + run.slice(0,4).map(p=>{
-    const d = describePromo(p), m = isManual(p);
-    return `<div class="pb-card${m?' manual':''}"><div><div class="pb-t">${esc(d.title)}<span class="pb-h">${esc(d.headline)}</span></div><div class="pb-d">${esc(d.details)}${m?(d.details?' · ':'')+'แจ้งพนักงานตอนชำระเงิน เพื่อตรวจสอบและใส่ส่วนลดในบิล':''}</div>${m?'<span class="pb-tag">พนักงานกดให้ ไม่ลดในตะกร้า</span>':''}</div></div>`;
-  }).join('') + (run.length>4 ? `<div class="pb-more">และอีก ${run.length-4} โปรโมชั่น</div>` : '');
+  box.innerHTML = `<div class="pb-head"><div class="pb-ttl">${T('promosToday')}</div><div class="pb-cnt">${T('nItems',{n:run.length})}</div></div>` + run.slice(0,4).map(p=>{
+    const d = describePromo(p, lang), m = isManual(p);
+    return `<div class="pb-card${m?' manual':''}"><div><div class="pb-t">${esc(d.title)}<span class="pb-h">${esc(d.headline)}</span></div><div class="pb-d">${esc(d.details)}${m?(d.details?' · ':'')+T('tellStaff'):''}</div>${m?`<span class="pb-tag">${T('staffTag')}</span>`:''}</div></div>`;
+  }).join('') + (run.length>4 ? `<div class="pb-more">${T('morePromos',{n:run.length-4})}</div>` : '');
 }
 function renderCartSummary(pr){
   const box = document.getElementById('cartSummary');
   let h = '';
   if(cart.length && pr.discount>0){
-    h = `<div class="cs-row"><span>รวมก่อนลด</span><span>฿${pr.subtotal.toLocaleString('th-TH')}</span></div>
-         <div class="cs-row disc"><span>🎉 ${esc(pr.promo.name)}</span><span>−฿${pr.discount.toLocaleString('th-TH')}</span></div>`;
+    h = `<div class="cs-row"><span>${T('beforeDisc')}</span><span>฿${pr.subtotal.toLocaleString(localeOf(lang))}</span></div>
+         <div class="cs-row disc"><span>🎉 ${esc(promoLabel(pr.promo,lang))}</span><span>−฿${pr.discount.toLocaleString(localeOf(lang))}</span></div>`;
   } else if(cart.length && pr.hint){
     const hn = pr.hint;
-    h = `<div class="cs-hint">🎉 สั่งอีก ฿${hn.gap.toLocaleString('th-TH')} รับส่วนลด ฿${hn.discountAtMin.toLocaleString('th-TH')} จากโปร “${esc(hn.promo.name)}”</div>`;
+    h = `<div class="cs-hint">${esc(T('hint',{g:num(hn.gap),d:num(hn.discountAtMin),p:promoLabel(hn.promo,lang)}))}</div>`;
   }
   box.innerHTML = h ? `<div class="cart-sum">${h}</div>` : '';
 }
@@ -613,7 +640,7 @@ function buildTabs(){
     btn.onclick = function(){ filterCat(key,this); };
     tabs.appendChild(btn);
   };
-  mk('all','ทั้งหมด');
+  mk('all',T('all'));
   cats.forEach(c=>mk(c, (emojiOf(c)+' '+labelOf(c)).trim()));
 }
 
@@ -643,22 +670,22 @@ function renderMenu(){
         ? `<img class="card-img" src="${esc(item.image)}" onerror="this.outerHTML='<div class=\\'card-ph\\'>${emojiOf(item.category)}</div>'">`
         : `<div class="card-ph">${emojiOf(item.category)}</div>`;
       html += `<div class="card${item.soldOut?' sold':''}">
-        ${item.soldOut?'<div class="sold-tag">หมด</div>':''}
+        ${item.soldOut?'<div class="sold-tag">'+T('soldOut')+'</div>':''}
         ${img}
         <div class="card-body">
-          <div class="card-name">${esc(item.name)}</div>
-          <div class="card-desc">${esc(item.desc||'')}</div>
+          <div class="card-name">${esc(pickText(item,'name',lang))}</div>
+          <div class="card-desc">${esc(pickText(item,'desc',lang))}</div>
           <div class="card-foot">
-            <div class="price">฿${item.price}<small> บาท</small></div>
+            <div class="price">฿${item.price}<small> ${T('baht')}</small></div>
             ${!item.soldOut
               ?`<button class="add-btn${inCart?' in':''}" onclick='openOptions(${JSON.stringify(item.id)})'>${inCart?'✓':'+'}</button>`
-              :'<span style="font-size:.68rem;color:var(--red)">หมด</span>'}
+              :`<span style="font-size:.68rem;color:var(--red)">${T('soldOut')}</span>`}
           </div>
         </div></div>`;
     });
     html += '</div>';
   });
-  wrap.innerHTML = html || '<div class="state"><div class="ico">🍽️</div><div>ไม่มีเมนู</div></div>';
+  wrap.innerHTML = html || `<div class="state"><div class="ico">🍽️</div><div>${T('noMenu')}</div></div>`;
 }
 
 window.openOptions = function(itemId){
@@ -703,12 +730,12 @@ function renderOptionsModal(keepNote){
     Object.entries(item.options).forEach(([gKey,g])=>{
       const sel = pendingSelections[gKey];
       optsHtml += `<div class="opt-group">
-        <div class="opt-title">${esc(g.label||gKey)}<span class="opt-hint">ไม่บังคับ · แตะซ้ำเพื่อยกเลิก</span></div>
+        <div class="opt-title">${esc(groupText(g,lang))}<span class="opt-hint">${T('optional')}</span></div>
         <div class="opt-chips">`;
       if(g.choices){
         Object.entries(g.choices).forEach(([cKey,c])=>{
           const isObj = typeof c === 'object';
-          const label = isObj ? c.label : c;
+          const label = pickText(isObj ? c : {label:c}, 'label', lang);
           const extra = isObj && c.extra ? c.extra : 0;
           optsHtml += `<div class="opt-chip${sel===cKey?' sel':''}" onclick="selectOpt('${gKey}','${cKey}')">
             ${esc(label)}${extra?`<span class="opt-extra">+${extra}</span>`:''}
@@ -721,23 +748,23 @@ function renderOptionsModal(keepNote){
 
   document.getElementById('optModalBody').innerHTML = `
     ${img}
-    <div class="modal-name">${esc(item.name)}</div>
-    <div class="modal-desc">${esc(item.desc||'')}</div>
+    <div class="modal-name">${esc(pickText(item,'name',lang))}</div>
+    <div class="modal-desc">${esc(pickText(item,'desc',lang))}</div>
     <div class="modal-price">฿${unitPrice}</div>
     ${optsHtml}
     <div class="opt-group">
-      <div class="opt-title">จำนวน</div>
+      <div class="opt-title">${T('qty')}</div>
       <div class="qty-pick">
         <button class="qty-btn" onclick="changePendingQty(-1)">−</button>
         <span class="qty-n">${pendingQty}</span>
         <button class="qty-btn" onclick="changePendingQty(1)">+</button>
       </div>
     </div>
-    <div class="note-lbl" style="margin-top:4px;">หมายเหตุ</div>
-    <textarea class="note-input" id="noteInput" rows="2" maxlength="100" placeholder="ระบุรายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
+    <div class="note-lbl" style="margin-top:4px;">${T('note')}</div>
+    <textarea class="note-input" id="noteInput" rows="2" maxlength="100" placeholder="${T('notePh')}"></textarea>
     <div class="modal-actions">
-      <button class="btn-cancel" onclick="closeOptModal()">ยกเลิก</button>
-      <button class="btn-add" onclick="confirmAdd()">เพิ่มลงตะกร้า ฿${totalPrice}</button>
+      <button class="btn-cancel" onclick="closeOptModal()">${T('cancel')}</button>
+      <button class="btn-add" onclick="confirmAdd()">${T('addCart',{n:totalPrice})}</button>
     </div>`;
   document.getElementById('noteInput').value = pendingNote;
 };
@@ -812,7 +839,7 @@ function updateCartBar(){
   const pr = pricing();
   document.getElementById('cartCount').textContent = count;
   document.getElementById('cartTotal').textContent = pr.net;
-  document.getElementById('cartSubLbl').textContent = pr.discount>0 ? `ยอดสุทธิ (ลด ฿${pr.discount})` : 'ยอดรวม';
+  document.getElementById('cartSubLbl').textContent = pr.discount>0 ? T('netTotalLess',{d:pr.discount}) : T('total');
   document.getElementById('cartBar').classList.toggle('hidden', count===0);
 }
 
@@ -821,21 +848,28 @@ window.openCart = function(){
   document.getElementById('cartModal').classList.add('open');
 };
 
+// ตัวเลือกที่ลูกค้าเลือก ตามภาษาที่แสดง (ตัวที่ส่งเข้าครัวคือ optLabels ภาษาไทย)
+function optLabelsShown(c){
+  return Object.entries(c.item.options||{}).map(([k,g])=>{
+    const ch = g.choices && g.choices[c.selectedOptions[k]]; if(!ch) return '';
+    return pickText(typeof ch==='object'?ch:{label:ch},'label',lang) + (ch.extra?` +${ch.extra}`:'');
+  }).filter(Boolean);
+}
 function renderCartItems(){
   const pr = pricing();
   shownNet = pr.net;
   document.getElementById('sheetTotal').textContent = pr.net;
-  document.getElementById('sheetTotalLbl').textContent = pr.discount>0 ? 'ยอดสุทธิ' : 'ยอดรวม';
+  document.getElementById('sheetTotalLbl').textContent = T(pr.discount>0 ? 'netTotal' : 'total');
   renderCartSummary(pr);
   if(!cart.length){
-    document.getElementById('cartItems').innerHTML='<div class="empty-cart">ยังไม่มีรายการ</div>';
+    document.getElementById('cartItems').innerHTML=`<div class="empty-cart">${T('emptyCart')}</div>`;
     return;
   }
   document.getElementById('cartItems').innerHTML = cart.map((c,i)=>`
     <div class="ci">
       <div style="flex:1">
-        <div class="ci-name">${esc(c.item.name)}</div>
-        ${c.optLabels.length?`<div class="ci-opts">${esc(c.optLabels.join(' · '))}</div>`:''}
+        <div class="ci-name">${esc(pickText(c.item,'name',lang))}</div>
+        ${c.optLabels.length?`<div class="ci-opts">${esc(optLabelsShown(c).join(' · '))}</div>`:''}
         ${c.note?`<div class="ci-note">📝 ${esc(c.note)}</div>`:''}
         <div class="ci-price">฿${c.lineTotal} × ${c.qty} = ฿${c.lineTotal*c.qty}</div>
       </div>
@@ -857,30 +891,30 @@ window.changeCartQty = function(i,d){
 };
 
 window.placeOrder = async function(){
-  if(!tableNo && !isTakeaway){alert('กรุณาสแกน QR Code ที่โต๊ะ (หรือ QR สั่งกลับบ้าน) ก่อนสั่งอาหารครับ');return;}
-  if(!cart.length){alert('ยังไม่มีรายการ');return;}
+  if(!tableNo && !isTakeaway){alert(T('needQr'));return;}
+  if(!cart.length){alert(T('emptyCart'));return;}
   let custName = '';
   if(isTakeaway){
     const inp = document.getElementById('tkName');
     custName = inp.value.replace(/\s+/g,' ').trim().slice(0,30);
     if(custName) inp.value = custName;                    // ช่องแสดงชื่อที่จัดระเบียบแล้ว (ตรงกับที่ส่งเข้าครัว)
     inp.classList.toggle('bad', !custName);
-    document.getElementById('tkErr').textContent = custName ? '' : 'กรุณาใส่ชื่อผู้รับก่อนสั่งครับ';
+    document.getElementById('tkErr').textContent = custName ? '' : T('recipientErr');
     if(!custName){ inp.focus(); return; }
   }
   const pr = pricing();
   if(shownNet !== null && pr.net !== shownNet){      // โปรเริ่ม/หมดเวลา/ถูกแก้ ระหว่างที่ลูกค้าเปิดตะกร้าอยู่ → ให้เห็นยอดใหม่ก่อนยืนยัน
     renderCartItems(); updateCartBar();
-    alert(`โปรโมชั่นมีการเปลี่ยนแปลง ยอดสุทธิตอนนี้ ฿${pr.net}\nกรุณาตรวจสอบแล้วกดสั่งอาหารอีกครั้งครับ`);
+    alert(T('promoChanged',{n:pr.net}));
     return;
   }
   const btn = document.querySelector('.place-btn');
-  btn.textContent='กำลังส่ง...';btn.disabled=true;
+  btn.textContent=T('sending');btn.disabled=true;
   try{
     const items = cart.map(c=>{
       const opts = c.optLabels.join(', ');
       const note = c.note;
-      let name = c.item.name;
+      let name = c.item.name;                          // ภาษาไทยเสมอ — ครัวเห็นข้อความนี้
       if(opts) name += ` (${opts})`;
       if(note) name += ` [${note}]`;
       if(c.qty>1) name += ` x${c.qty}`;
@@ -894,14 +928,12 @@ window.placeOrder = async function(){
     }
     await push(ref(db,'orders'), order);
     document.getElementById('cartModal').classList.remove('open');
-    document.getElementById('successTable').textContent = isTakeaway ? `🥡 กลับบ้าน · ${custName}` : `โต๊ะ ${tableNo}`;
-    document.getElementById('successSub').innerHTML = (isTakeaway
-      ? 'ครัวได้รับออเดอร์แล้ว<br>เมื่อพร้อมแล้วจะเรียกชื่อรับของนะครับ ☕'
-      : 'ครัวได้รับออเดอร์แล้ว<br>กรุณารอสักครู่นะครับ ☕')
-      + (pr.discount>0 ? `<br>🎉 ประหยัด ฿${pr.discount.toLocaleString('th-TH')} จากโปร “${esc(pr.promo.name)}”` : '');
+    document.getElementById('successTable').textContent = isTakeaway ? `🥡 ${T('takeaway')} · ${custName}` : `${T('table')} ${tableNo}`;
+    document.getElementById('successSub').innerHTML = T(isTakeaway ? 'doneTake' : 'doneTable')
+      + (pr.discount>0 ? '<br>'+esc(T('saved',{d:num(pr.discount),p:promoLabel(pr.promo,lang)})) : '');
     document.getElementById('successScreen').classList.add('show');
-  }catch(e){alert('เกิดข้อผิดพลาด กรุณาลองใหม่ครับ\n'+e.message);}
-  finally{btn.textContent='สั่งอาหาร →';btn.disabled=false;}
+  }catch(e){alert(T('orderFail')+'\n'+e.message);}
+  finally{btn.textContent=T('order');btn.disabled=false;}
 };
 
 window.resetOrder = function(){

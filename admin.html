@@ -225,6 +225,11 @@ select.form-input{cursor:pointer;}
 .del-chip{background:none;border:none;color:var(--red);cursor:pointer;font-size:.8rem;line-height:1;}
 .add-choice-row{display:flex;gap:6px;}
 .choice-input{flex:1;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;font-family:'Noto Sans Thai',sans-serif;font-size:.8rem;background:var(--white);outline:none;}
+.tr-row{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;}
+.tr-row .form-input,.tr-row .choice-input{min-width:0;width:100%;font-size:.78rem;padding:8px 10px;}
+.tr-hint{font-size:.7rem;color:var(--muted);margin:-4px 0 12px;line-height:1.5;}
+.choice-tr{width:100%;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;font-size:.78rem;}
+.choice-tr .choice-input{min-width:0;width:100%;}
 .choice-input:focus{border-color:var(--brand);}
 .add-choice-btn{background:var(--brand-light);color:var(--brand);border:1px solid #d9d5c8;border-radius:8px;padding:7px 12px;font-size:.78rem;font-weight:600;cursor:pointer;white-space:nowrap;}
 .add-group-btn{background:none;border:1.5px dashed var(--border);border-radius:10px;width:100%;padding:10px;color:var(--muted);font-family:'Noto Sans Thai',sans-serif;font-size:.82rem;cursor:pointer;margin-top:4px;}
@@ -456,12 +461,15 @@ select.form-input{cursor:pointer;}
     <div class="modal-title" id="modalTitle">เพิ่มเมนู</div>
     <div class="form-group">
       <label class="form-label">ชื่อเมนู</label>
-      <input class="form-input" id="f-name" placeholder="Americano">
+      <input class="form-input" id="f-name" placeholder="Americano" oninput="fillTrHints()">
+      <div class="tr-row"><input class="form-input" id="f-name-en" aria-label="ชื่อเมนูภาษาอังกฤษ" placeholder="อังกฤษ"><input class="form-input" id="f-name-ms" aria-label="ชื่อเมนูภาษามลายู" placeholder="มลายู"></div>
     </div>
     <div class="form-group">
       <label class="form-label">คำอธิบาย</label>
       <input class="form-input" id="f-desc" placeholder="กาแฟดำ เข้มกำลังดี">
+      <div class="tr-row"><input class="form-input" id="f-desc-en" aria-label="คำอธิบายภาษาอังกฤษ" placeholder="อังกฤษ"><input class="form-input" id="f-desc-ms" aria-label="คำอธิบายภาษามลายู" placeholder="มลายู"></div>
     </div>
+    <div class="tr-hint">ช่องแปลที่เว้นว่าง: ใช้คำแปลสำเร็จรูป (ถ้ามี จะเห็นเป็นตัวจาง) ไม่งั้นแสดงภาษาไทย · ออเดอร์เข้าครัวเป็นชื่อไทยเสมอ</div>
     <div class="form-row">
       <div class="form-group">
         <label class="form-label">ราคา (฿)</label>
@@ -504,7 +512,8 @@ select.form-input{cursor:pointer;}
       </div>
       <div class="form-group">
         <label class="form-label">ชื่อหมวด</label>
-        <input class="form-input" id="cat-name" placeholder="เช่น กาแฟ">
+        <input class="form-input" id="cat-name" placeholder="เช่น กาแฟ" oninput="fillTrHints()">
+        <div class="tr-row"><input class="form-input" id="cat-name-en" aria-label="ชื่อหมวดภาษาอังกฤษ" placeholder="อังกฤษ"><input class="form-input" id="cat-name-ms" aria-label="ชื่อหมวดภาษามลายู" placeholder="มลายู"></div>
       </div>
     </div>
     <div class="modal-actions">
@@ -578,8 +587,9 @@ select.form-input{cursor:pointer;}
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
 import { requireStaff, normalizeTables, DEFAULT_TABLES } from './staff-auth.js';
-import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=3';
+import { shopTime, promoState, normalizeDays, headline, conditions, fmtDateTh, recalcOrderDiscount, DOW_TH, isManual } from './promo.js?v=5';
 import { watchOrders } from './orders-live.js?v=1';
+import { gloss } from './i18n.js?v=1';
 import { mountSoundButton, watchCalls, watchNewOrders } from './alerts.js?v=10';
 import { getDatabase, ref, onValue, set, update, remove, push, get, query, orderByChild, startAt, endAt, equalTo, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
 
@@ -667,6 +677,18 @@ function updateCatHint(){
   el.textContent = names ? `หมวดหมู่ที่ใช้ได้ในคอลัมน์ category: ${names}` : '';
 }
 
+// ---- ช่องคำแปล อังกฤษ/มลายู ----
+const TR = [['en','อังกฤษ'],['ms','มลายู']];
+const trHint = (th,l,name) => { const g = gloss(th,l); return g ? `${name}: ${g}` : name; };
+window.fillTrHints = function(){
+  TR.forEach(([l,name])=>{
+    document.getElementById('f-name-'+l).placeholder = trHint(document.getElementById('f-name').value, l, name);
+    document.getElementById('cat-name-'+l).placeholder = trHint(document.getElementById('cat-name').value, l, name);
+  });
+};
+function setTr(prefix, obj, field){ TR.forEach(([l])=>{ document.getElementById(prefix+'-'+l).value = (obj && obj[field+'_'+l]) || ''; }); }
+function getTr(prefix, field){ const o={}; TR.forEach(([l])=>{ o[field+'_'+l] = document.getElementById(prefix+'-'+l).value.trim() || null; }); return o; }   // null = ลบคำแปลเดิมออก
+
 let editCatKey=null;
 window.openCatModal = function(key){
   editCatKey = key||null;
@@ -674,6 +696,7 @@ window.openCatModal = function(key){
   document.getElementById('catModalTitle').textContent = key ? 'แก้ไขหมวดหมู่' : 'เพิ่มหมวดหมู่';
   document.getElementById('cat-emoji').value = c ? (c.emoji||'') : '';
   document.getElementById('cat-name').value = c ? c.name : '';
+  setTr('cat-name', c, 'name'); fillTrHints();
   document.getElementById('catOverlay').classList.add('open');
   setTimeout(()=>document.getElementById('cat-name').focus(),200);
 };
@@ -687,11 +710,11 @@ window.saveCat = async function(){
   if(dup){ alert('มีหมวดหมู่ชื่อนี้อยู่แล้วครับ'); return; }
   try{
     if(editCatKey){
-      await update(ref(db,`categories/${editCatKey}`),{name,emoji});
+      await update(ref(db,`categories/${editCatKey}`),{name,emoji,...getTr('cat-name','name')});
       showToast('แก้ไขหมวดหมู่แล้ว ✓');
     } else {
       const maxOrder=Math.max(0,...sortedCats().map(c=>c.order||0));
-      await push(ref(db,'categories'),{name,emoji,order:maxOrder+1});
+      await push(ref(db,'categories'),{name,emoji,order:maxOrder+1,...getTr('cat-name','name')});
       showToast('เพิ่มหมวดหมู่แล้ว ✓');
     }
     closeCatModal();
@@ -1436,6 +1459,7 @@ window.openAddModal = function(){
   document.getElementById('f-name').value='';
   document.getElementById('f-desc').value='';
   document.getElementById('f-price').value='';
+  setTr('f-name', null, 'name'); setTr('f-desc', null, 'desc'); fillTrHints();
   fillCatSelect((sortedCats()[0]||{}).key);
   document.getElementById('f-image').value='';
   renderOptGroups();
@@ -1449,13 +1473,15 @@ window.openEdit = function(id){
   document.getElementById('f-name').value=item.name||'';
   document.getElementById('f-desc').value=item.desc||'';
   document.getElementById('f-price').value=item.price||'';
+  setTr('f-name', item, 'name'); setTr('f-desc', item, 'desc'); fillTrHints();
   fillCatSelect(item.category);
   document.getElementById('f-image').value=item.image||'';
   // load options
   optGroups = item.options ? Object.entries(item.options).map(([k,g])=>({
-    key:k, label:g.label||k, required:g.required||false,
+    key:k, label:/^opt\d+$/.test(g.label||'')?'':(g.label||''), label_en:g.label_en||'', label_ms:g.label_ms||'', required:g.required||false,
     choices: g.choices ? Object.entries(g.choices).map(([ck,c])=>({
-      key:ck, label:typeof c==='object'?c.label:c, extra:typeof c==='object'?c.extra||0:0
+      key:ck, label:typeof c==='object'?c.label:c, extra:typeof c==='object'?c.extra||0:0,
+      label_en:(c&&c.label_en)||'', label_ms:(c&&c.label_ms)||''
     })) : []
   })) : [];
   renderOptGroups();
@@ -1467,6 +1493,9 @@ window.closeModal = function(){
 };
 
 window.setGroupLabel = function(i,v){ if(optGroups[i]) optGroups[i].label = v; };
+
+window.setGroupTr = function(i,l,v){ if(optGroups[i]) optGroups[i]['label_'+l] = v.trim(); };
+window.setChoiceTr = function(gi,ci,l,v){ const c = optGroups[gi] && optGroups[gi].choices[ci]; if(c) c['label_'+l] = v.trim(); };
 
 window.addOptGroup = function(){
   optGroups.push({label:'',required:false,choices:[]});
@@ -1501,9 +1530,11 @@ function renderOptGroups(){
         <input class="choice-input" style="font-weight:600;" value="${esc(g.label)}" placeholder="ชื่อกลุ่ม เช่น ความหวาน" oninput="setGroupLabel(${gi},this.value)">
         <button class="del-group" onclick="deleteOptGroup(${gi})">ลบ</button>
       </div>
+      <div class="tr-row" style="margin:0 0 8px;">${TR.map(([l,n])=>`<input class="choice-input" value="${esc(g['label_'+l]||'')}" aria-label="ชื่อกลุ่มภาษา${n}" placeholder="${esc(trHint(g.label,l,n))}" oninput="setGroupTr(${gi},'${l}',this.value)">`).join('')}</div>
       <div class="opt-chips-edit">
         ${g.choices.map((c,ci)=>`
-          <div class="opt-chip-edit">${esc(c.label)}${c.extra?` +${c.extra}`:''}
+          <div class="choice-tr"><b>${esc(c.label)}${c.extra?` +${c.extra}`:''}</b>
+            ${TR.map(([l,n])=>`<input class="choice-input" value="${esc(c['label_'+l]||'')}" aria-label="${esc(c.label)} ภาษา${n}" placeholder="${esc(trHint(c.label,l,n))}" oninput="setChoiceTr(${gi},${ci},'${l}',this.value)">`).join('')}
             <button class="del-chip" onclick="deleteChoice(${gi},${ci})">✕</button>
           </div>`).join('')}
       </div>
@@ -1521,7 +1552,7 @@ window.saveItem = async function(){
   if(!name||isNaN(price)){alert('กรุณากรอกชื่อและราคาครับ');return;}
   if(!document.getElementById('f-cat').value){alert('กรุณาเลือกหมวดหมู่ก่อนครับ (เพิ่มหมวดได้ที่ส่วน หมวดหมู่สินค้า)');return;}
   const data={
-    name, price,
+    name, price, ...getTr('f-name','name'), ...getTr('f-desc','desc'),
     desc:document.getElementById('f-desc').value.trim(),
     category:document.getElementById('f-cat').value,
     image:document.getElementById('f-image').value.trim(),
@@ -1532,10 +1563,10 @@ window.saveItem = async function(){
     data.options={};
     optGroups.forEach((g,i)=>{
       const key=g.key||`opt${i}`;
-      data.options[key]={label:g.label, required:g.required, choices:{}};
+      data.options[key]={label:g.label, required:g.required, choices:{}, label_en:g.label_en||null, label_ms:g.label_ms||null};
       g.choices.forEach((c,j)=>{
         const ck=c.key||`c${j}`;
-        data.options[key].choices[ck]=c.extra?{label:c.label,extra:c.extra}:c.label;
+        data.options[key].choices[ck]=(c.extra||c.label_en||c.label_ms)?{label:c.label, extra:c.extra||null, label_en:c.label_en||null, label_ms:c.label_ms||null}:c.label;
       });
     });
   }
@@ -1601,7 +1632,7 @@ window.downloadTemplate = function(){
   const cats=sortedCats();
   const c1=(cats[0]||{}).name||'กาแฟ';
   const c2=(cats[1]||cats[0]||{}).name||'ชา';
-  const csv = `name,price,category,desc,image\nAmericano,55,"${c1}",กาแฟดำเข้มข้น,\nLatte,75,"${c1}",กาแฟนมสด,\nชาไทย,55,"${c2}",ชาไทยต้นตำรับ,\n`;
+  const csv = `name,price,category,desc,image,name_en,name_ms,desc_en,desc_ms\nAmericano,55,"${c1}",กาแฟดำเข้มข้น,,Americano,Americano,Strong black coffee,Kopi hitam pekat\nLatte,75,"${c1}",กาแฟนมสด,,,,,\nชาไทย,55,"${c2}",ชาไทยต้นตำรับ,,Thai Tea,Teh Thai,,\n`;
   const a=document.createElement('a');
   a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
   a.download='menu-template.csv'; a.click();
@@ -1642,7 +1673,8 @@ function parseDelimited(text){
 }
 const COLS = {
   name:['name','ชื่อ','ชื่อเมนู','เมนู'], price:['price','ราคา'], category:['category','หมวดหมู่','หมวด'],
-  desc:['desc','description','คำอธิบาย','รายละเอียด'], image:['image','รูปภาพ','รูป','image url','url']
+  desc:['desc','description','คำอธิบาย','รายละเอียด'], image:['image','รูปภาพ','รูป','image url','url'],
+  name_en:['name_en'], name_ms:['name_ms'], desc_en:['desc_en'], desc_ms:['desc_ms']
 };
 const normKey = k => String(k==null?'':k).replace(/^\uFEFF/,'').trim().toLowerCase();
 const pick = (rec,names) => { for(const n of names){ if(rec[n]!==undefined && String(rec[n]).trim()!=='') return rec[n]; } return ''; };
@@ -1717,7 +1749,8 @@ function parseRows(records, info){
     const bad = isGarbled(name) || isGarbled(rawCat);
     const valid = !bad && !!name && !isNaN(price) && price>0 && !!category;
     const reason = bad ? 'ภาษาไทยกลายเป็น ?' : !name ? 'ไม่มีชื่อ' : (isNaN(price)||price<=0) ? 'ราคาไม่ถูกต้อง' : !category ? 'ไม่พบหมวดหมู่' : 'ข้อมูลไม่ครบ';
-    return {name,price,category,rawCat,desc,image,valid,reason,bad};
+    const tr = {}; ['name_en','name_ms','desc_en','desc_ms'].forEach(k=>{ const v = String(pick(r,COLS[k])).trim(); if(v) tr[k] = v; });
+    return {name,price,category,rawCat,desc,image,valid,reason,bad,tr};
   }).filter(r=>r.name || r.rawCat || r.desc || r.image || !isNaN(r.price));
 
   const ok = parsedRows.filter(r=>r.valid).length;
@@ -1760,7 +1793,7 @@ window.confirmImport = async function(){
       await push(ref(db,'menu'),{
         name:r.name, price:r.price,
         category:r.category, desc:r.desc,
-        image:r.image, soldOut:false
+        image:r.image, soldOut:false, ...r.tr
       });
     }
     closeImport();
